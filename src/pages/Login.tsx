@@ -178,10 +178,11 @@ const Login = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("login");
+  const [justSignedUp, setJustSignedUp] = useState(false);
 
   useEffect(() => {
-    if (user) navigate("/dashboard", { replace: true });
-  }, [user, navigate]);
+    if (user && !justSignedUp) navigate("/dashboard", { replace: true });
+  }, [user, navigate, justSignedUp]);
 
   /* ── Sign In state ── */
   const [loginEmail,    setLoginEmail]    = useState("");
@@ -247,6 +248,8 @@ const Login = () => {
     if (error) {
       setSignupErrs({ general: error.message });
     } else {
+      setJustSignedUp(true);
+      await supabase.auth.signOut();
       toast({
         title: "You have signed up!",
         description: "Your account has been created. Please log in.",
@@ -256,6 +259,7 @@ const Login = () => {
       setSignupEmail("");
       setSignupPassword("");
       setConfirmPw("");
+      setTimeout(() => setJustSignedUp(false), 2000);
     }
   };
 
