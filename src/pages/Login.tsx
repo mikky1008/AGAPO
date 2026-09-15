@@ -280,14 +280,14 @@ const Login = () => {
             <CheckCircle className="w-8 h-8 text-red-400" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white drop-shadow-md">Check your email</h2>
+            <h2 className="text-xl font-bold text-white drop-shadow-md">You have signed up!</h2>
             <p className="text-sm text-white/65 mt-2">
-              Confirmation sent to <strong className="text-white">{signupEmail2}</strong>.{" "}
-              Verify before signing in.
+              Account created for <strong className="text-white">{signupEmail2}</strong>.{" "}
+              You can now log in to your account.
             </p>
           </div>
           <PrimaryBtn type="button" onClick={() => { setSignupSuccess(false); setActiveTab("login"); }}>
-            Back to Sign In
+            Log In Now
           </PrimaryBtn>
         </div>
       </PageWrapper>
