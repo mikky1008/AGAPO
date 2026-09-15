@@ -200,8 +200,6 @@ const Login = () => {
   const [showSignupPw,   setShowSignupPw]   = useState(false);
   const [showConfirmPw,  setShowConfirmPw]  = useState(false);
   const [signingUp,      setSigningUp]      = useState(false);
-  const [signupSuccess,  setSignupSuccess]  = useState(false);
-  const [signupEmail2,   setSignupEmail2]   = useState("");
   const [signupErrs,     setSignupErrs]     = useState<Record<string,string>>({});
 
   /* ── Forgot password ── */
@@ -249,8 +247,15 @@ const Login = () => {
     if (error) {
       setSignupErrs({ general: error.message });
     } else {
-      setSignupEmail2(signupEmail);
-      setSignupSuccess(true);
+      toast({
+        title: "You have signed up!",
+        description: "Your account has been created. Please log in.",
+      });
+      setActiveTab("login");
+      setFullName("");
+      setSignupEmail("");
+      setSignupPassword("");
+      setConfirmPw("");
     }
   };
 
@@ -270,29 +275,7 @@ const Login = () => {
     }
   };
 
-  // ── Signup success screen ──
-  if (signupSuccess) {
-    return (
-      <PageWrapper>
-        <div className="gr-glass-login p-8 w-full max-w-md text-center space-y-6">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-            style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)" }}>
-            <CheckCircle className="w-8 h-8 text-red-400" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-white drop-shadow-md">You have signed up!</h2>
-            <p className="text-sm text-white/65 mt-2">
-              Account created for <strong className="text-white">{signupEmail2}</strong>.{" "}
-              You can now log in to your account.
-            </p>
-          </div>
-          <PrimaryBtn type="button" onClick={() => { setSignupSuccess(false); setActiveTab("login"); }}>
-            Log In Now
-          </PrimaryBtn>
-        </div>
-      </PageWrapper>
-    );
-  }
+
 
   return (
     <PageWrapper>
