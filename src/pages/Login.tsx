@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, User, CheckCircle, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -178,11 +178,11 @@ const Login = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("login");
-  const [justSignedUp, setJustSignedUp] = useState(false);
+  const justSignedUpRef = React.useRef(false);
 
   useEffect(() => {
-    if (user && !justSignedUp) navigate("/dashboard", { replace: true });
-  }, [user, navigate, justSignedUp]);
+    if (user && !justSignedUpRef.current) navigate("/dashboard", { replace: true });
+  }, [user, navigate]);
 
   /* ── Sign In state ── */
   const [loginEmail,    setLoginEmail]    = useState("");
@@ -248,8 +248,9 @@ const Login = () => {
     if (error) {
       setSignupErrs({ general: error.message });
     } else {
-      setJustSignedUp(true);
+      justSignedUpRef.current = true;
       await supabase.auth.signOut();
+      justSignedUpRef.current = false;
       toast({
         title: "You have signed up!",
         description: "Your account has been created. Please log in.",
@@ -259,7 +260,6 @@ const Login = () => {
       setSignupEmail("");
       setSignupPassword("");
       setConfirmPw("");
-      setTimeout(() => setJustSignedUp(false), 2000);
     }
   };
 
