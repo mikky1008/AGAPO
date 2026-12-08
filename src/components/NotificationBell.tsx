@@ -25,6 +25,7 @@ const typeIcon: Record<string, string> = {
   assistance_added: "🤝",
   high_priority: "🚨",
   assistance_completed: "✅",
+  ncsc_milestone: "🎉",
   info: "ℹ️",
 };
 
@@ -45,7 +46,12 @@ const NotificationBell = () => {
   };
 
   useEffect(() => {
-    fetchNotifications();
+    if (!user) return;
+    // Check for seniors who just reached 80/85/90/95/100, then load notifications.
+    // Safe to run on every load: each milestone is only notified once.
+    (supabase as any)
+      .rpc("check_ncsc_milestones")
+      .then(() => fetchNotifications(), () => fetchNotifications());
   }, [user]);
 
   // Realtime subscription
