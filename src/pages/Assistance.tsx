@@ -289,7 +289,7 @@ const Assistance = () => {
           <p className="page-subtitle">{records.length} {showDeleted ? "archived" : "total"} records</p>
         </div>
         <div className="flex items-center gap-2">
-          {isAdmin && (
+          {false && (
             <button
               onClick={() => setShowNotifPanel(true)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all hover:opacity-90"
