@@ -4,17 +4,15 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { Navigate } from "react-router-dom";
 import { ScrollText, Clock } from "lucide-react";
 
-type Performer = { full_name: string | null; role: string | null } | null;
-
 // ── Plain-language helpers ──────────────────────────────────────────────────
 const TABLE_LABELS: Record<string, string> = {
   seniors: "senior citizen record",
   assistance_records: "assistance record",
   profiles: "user account",
-  user_roles: "user role",
+  user_roles: "access",
 };
 
-const recordName = (log: any): string => {
+const recordName = (log: any, names: Record<string, string>): string => {
   const d = log.new_data ?? log.old_data ?? {};
   switch (log.table_name) {
     case "seniors":
@@ -25,16 +23,20 @@ const recordName = (log: any): string => {
         .join(" · ");
     case "profiles":
       return d.full_name ?? "";
-    case "user_roles":
-      return d.role ?? "";
+    case "user_roles": {
+      const target = d.user_id ? names[d.user_id] : "";
+      return [d.role ? `${d.role} role` : "", target ? `for ${target}` : ""]
+        .filter(Boolean)
+        .join(" ");
+    }
     default:
       return "";
   }
 };
 
-const describe = (log: any) => {
+const describe = (log: any, names: Record<string, string>) => {
   const label = TABLE_LABELS[log.table_name] ?? log.table_name;
-  const name = recordName(log);
+  const name = recordName(log, names);
   let verb = "Updated";
   let tone: "add" | "edit" | "remove" = "edit";
 
@@ -68,46 +70,39 @@ const AgentLogs = () => {
   // ── ALL hooks before any conditional return ───────────────
   const { isAdmin, isLoading: roleLoading } = useUserRole();
 
-  const { data: systemLogs = [], isLoading: sysLoading } = useQuery({
+  const { data: logData, isLoading: sysLoading } = useQuery({
     queryKey: ["system_logs_recent"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("system_logs")
-        .select("*, profiles!system_logs_performed_by_fkey(full_name, role)")
-        .order("logged_at", { ascending: false })
-        .limit(100);
-
-      if (!error) return data ?? [];
-
-      // Fallback: if the FK join fails, fetch logs and profiles separately
-      const { data: rawLogs, error: rawError } = await supabase
+      const { data: logs, error } = await supabase
         .from("system_logs")
         .select("*")
         .order("logged_at", { ascending: false })
         .limit(100);
-      if (rawError) throw rawError;
+      if (error) throw error;
 
-      const performerIds = Array.from(
-        new Set((rawLogs ?? []).map((log) => log.performed_by).filter(Boolean))
-      ) as string[];
+      // Collect everyone mentioned: who did it, and who it was done to
+      const ids = new Set<string>();
+      (logs ?? []).forEach((log: any) => {
+        if (log.performed_by) ids.add(log.performed_by);
+        const uid = (log.new_data ?? log.old_data)?.user_id;
+        if (uid) ids.add(uid);
+      });
 
-      let profilesById: Record<string, { full_name: string | null; role: string | null }> = {};
-      if (performerIds.length > 0) {
-        const { data: profilesData } = await supabase
+      const names: Record<string, string> = {};
+      if (ids.size > 0) {
+        const { data: profs } = await supabase
           .from("profiles")
-          .select("user_id, full_name, role")
-          .in("user_id", performerIds);
-        profilesById = Object.fromEntries(
-          (profilesData ?? []).map((p) => [p.user_id, { full_name: p.full_name, role: p.role }])
-        );
+          .select("user_id, full_name")
+          .in("user_id", Array.from(ids));
+        (profs ?? []).forEach((p: any) => {
+          if (p.full_name) names[p.user_id] = p.full_name;
+        });
       }
-
-      return (rawLogs ?? []).map((log) => ({
-        ...log,
-        profiles: log.performed_by ? profilesById[log.performed_by] ?? null : null,
-      }));
+      return { logs: logs ?? [], names };
     },
   });
+  const systemLogs = logData?.logs ?? [];
+  const names = logData?.names ?? {};
 
   // ── Conditional returns AFTER all hooks ───────────────────
   if (roleLoading) {
@@ -120,10 +115,9 @@ const AgentLogs = () => {
 
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
 
-  const who = (log: any): { name: string; role: string | null } => {
-    const p: Performer = log.profiles;
-    if (p) return { name: p.full_name ?? "Unnamed user", role: p.role };
-    return { name: log.performed_by ? "Unknown user" : "System (automatic)", role: null };
+  const who = (log: any): { name: string } => {
+    if (!log.performed_by) return { name: "System (automatic)" };
+    return { name: names[log.performed_by] ?? "Unknown user" };
   };
 
   return (
@@ -161,7 +155,7 @@ const AgentLogs = () => {
               <tbody>
                 {systemLogs.map((log: any) => {
                   const u = who(log);
-                  const a = describe(log);
+                  const a = describe(log, names);
                   return (
                     <tr key={log.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                       {/* Who */}
