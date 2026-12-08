@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, User, CheckCircle, Star } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, CheckCircle, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 // ── Inject login styles once ──────────────────────────────────────────────────
@@ -92,14 +91,6 @@ if (typeof document !== "undefined" && !document.getElementById("goldenreg-login
     .gr-input-glass.has-error { border-color: rgba(248, 100, 100, 0.70); }
     .gr-input-glass.pr-icon { padding-right: 40px; }
 
-    /* Tab styles */
-    .gr-tab[data-state="active"] {
-      background: rgba(255,255,255,0.13) !important;
-      color: #ffffff !important;
-    }
-    .gr-tab[data-state="inactive"] {
-      color: rgba(255,255,255,0.50) !important;
-    }
   `;
   document.head.appendChild(s);
 }
@@ -177,11 +168,9 @@ const Login = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("login");
-  const justSignedUpRef = React.useRef(false);
 
   useEffect(() => {
-    if (user && !justSignedUpRef.current) navigate("/dashboard", { replace: true });
+    if (user) navigate("/dashboard", { replace: true });
   }, [user, navigate]);
 
   /* ── Sign In state ── */
@@ -191,17 +180,6 @@ const Login = () => {
   const [signingIn,     setSigningIn]     = useState(false);
   const [loginSuccess,  setLoginSuccess]  = useState(false);
   const [loginErrs,     setLoginErrs]     = useState<Record<string,string>>({});
-
-  /* ── Sign Up state ── */
-  const [fullName,       setFullName]       = useState("");
-  const [signupEmail,    setSignupEmail]    = useState("");
-  const [signupPassword, setSignupPassword] = useState("");
-  const [confirmPw,      setConfirmPw]      = useState("");
-  const selectedRole = "admin" as const;
-  const [showSignupPw,   setShowSignupPw]   = useState(false);
-  const [showConfirmPw,  setShowConfirmPw]  = useState(false);
-  const [signingUp,      setSigningUp]      = useState(false);
-  const [signupErrs,     setSignupErrs]     = useState<Record<string,string>>({});
 
   /* ── Forgot password ── */
   const [forgotMode,   setForgotMode]   = useState(false);
@@ -223,43 +201,6 @@ const Login = () => {
     } else {
       setLoginSuccess(true);
       setTimeout(() => navigate("/dashboard"), 800);
-    }
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const errs: Record<string,string> = {};
-    if (!fullName.trim())              errs.fullName  = "Full name is required.";
-    if (!signupEmail.trim())           errs.email     = "Email is required.";
-    if (signupPassword.length < 6)     errs.password  = "Password must be at least 6 characters.";
-    if (signupPassword !== confirmPw)  errs.confirmPw = "Passwords do not match.";
-    setSignupErrs(errs);
-    if (Object.keys(errs).length) return;
-    setSigningUp(true);
-    const { error } = await supabase.auth.signUp({
-      email: signupEmail,
-      password: signupPassword,
-      options: {
-        data: { full_name: fullName.trim(), role: selectedRole },
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    setSigningUp(false);
-    if (error) {
-      setSignupErrs({ general: error.message });
-    } else {
-      justSignedUpRef.current = true;
-      await supabase.auth.signOut();
-      justSignedUpRef.current = false;
-      toast({
-        title: "You have signed up!",
-        description: "Your account has been created. Please log in.",
-      });
-      setActiveTab("login");
-      setFullName("");
-      setSignupEmail("");
-      setSignupPassword("");
-      setConfirmPw("");
     }
   };
 
@@ -330,116 +271,45 @@ const Login = () => {
             </form>
           </div>
         ) : (
-          <Tabs value={activeTab} onValueChange={v => { setActiveTab(v); setLoginErrs({}); setSignupErrs({}); }}>
-            <TabsList
-              className="grid grid-cols-2 w-full rounded-xl p-1 gap-1"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
-            >
-              <TabsTrigger value="login"  className="gr-tab rounded-[10px] text-sm font-semibold transition-all">Log In</TabsTrigger>
-              <TabsTrigger value="signup" className="gr-tab rounded-[10px] text-sm font-semibold transition-all">Sign In</TabsTrigger>
-            </TabsList>
-
-            {/* ══ SIGN IN ══ */}
-            <TabsContent value="login" className="mt-5 space-y-4">
-              {loginSuccess && (
-                <div className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-300"
-                  style={{ background: "rgba(188,53,34,0.14)", border: "1px solid rgba(188,53,34,0.28)" }}>
-                  <CheckCircle className="w-4 h-4 shrink-0" /> Login successful. Redirecting…
+          <div className="space-y-4">
+            {loginSuccess && (
+              <div className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-300"
+                style={{ background: "rgba(188,53,34,0.14)", border: "1px solid rgba(188,53,34,0.28)" }}>
+                <CheckCircle className="w-4 h-4 shrink-0" /> Login successful. Redirecting…
+              </div>
+            )}
+            {loginErrs.general && (
+              <p className="text-sm text-red-300 font-medium text-center drop-shadow">{loginErrs.general}</p>
+            )}
+            <form onSubmit={handleLogin} className="space-y-3" noValidate>
+              <div>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
+                  <input type="email" placeholder="Email address" value={loginEmail}
+                    onChange={e => { setLoginEmail(e.target.value); setLoginErrs(p => ({...p, email: "", general: ""})); }}
+                    className={`gr-input-glass ${loginErrs.email ? "has-error" : ""}`} />
                 </div>
-              )}
-              {loginErrs.general && (
-                <p className="text-sm text-red-300 font-medium text-center drop-shadow">{loginErrs.general}</p>
-              )}
-              <form onSubmit={handleLogin} className="space-y-3" noValidate>
-                <div>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type="email" placeholder="Email address" value={loginEmail}
-                      onChange={e => { setLoginEmail(e.target.value); setLoginErrs(p => ({...p, email: "", general: ""})); }}
-                      className={`gr-input-glass ${loginErrs.email ? "has-error" : ""}`} />
-                  </div>
-                  <FieldError msg={loginErrs.email} />
+                <FieldError msg={loginErrs.email} />
+              </div>
+              <div>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
+                  <input type={showLoginPw ? "text" : "password"} placeholder="Password" value={loginPassword}
+                    onChange={e => { setLoginPassword(e.target.value); setLoginErrs(p => ({...p, password: "", general: ""})); }}
+                    className={`gr-input-glass pr-icon ${loginErrs.password ? "has-error" : ""}`} />
+                  <PwToggle show={showLoginPw} toggle={() => setShowLoginPw(p => !p)} />
                 </div>
-                <div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type={showLoginPw ? "text" : "password"} placeholder="Password" value={loginPassword}
-                      onChange={e => { setLoginPassword(e.target.value); setLoginErrs(p => ({...p, password: "", general: ""})); }}
-                      className={`gr-input-glass pr-icon ${loginErrs.password ? "has-error" : ""}`} />
-                    <PwToggle show={showLoginPw} toggle={() => setShowLoginPw(p => !p)} />
-                  </div>
-                  <FieldError msg={loginErrs.password} />
-                </div>
-                <PrimaryBtn type="submit" disabled={signingIn}>
-                  {signingIn ? "Signing in…" : "Sign In to GoldenReg"}
-                </PrimaryBtn>
-                <button type="button" onClick={() => setForgotMode(true)}
-                  className="w-full text-xs text-white/40 hover:text-white/75 transition-colors text-center pt-0.5">
-                  Forgot your password?
-                </button>
-              </form>
-            </TabsContent>
-
-            {/* ══ SIGN UP ══ */}
-            <TabsContent value="signup" className="mt-5 space-y-3">
-              {signupErrs.general && (
-                <p className="text-sm text-red-300 text-center">{signupErrs.general}</p>
-              )}
-              <form onSubmit={handleSignup} className="space-y-3" noValidate>
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-full text-sm font-semibold text-white"
-                  style={{ background: "var(--gradient-button)" }}>
-                  <ShieldCheck className="w-4 h-4 shrink-0" /> Admin Account
-                </div>
-
-                <div>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type="text" placeholder="Full Name *" value={fullName}
-                      onChange={e => setFullName(e.target.value)} maxLength={100}
-                      className={`gr-input-glass ${signupErrs.fullName ? "has-error" : ""}`} />
-                  </div>
-                  <FieldError msg={signupErrs.fullName} />
-                </div>
-
-                <div>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type="email" placeholder="Email address *" value={signupEmail}
-                      onChange={e => setSignupEmail(e.target.value)}
-                      className={`gr-input-glass ${signupErrs.email ? "has-error" : ""}`} />
-                  </div>
-                  <FieldError msg={signupErrs.email} />
-                </div>
-
-                <div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type={showSignupPw ? "text" : "password"} placeholder="Password (min 6 chars) *"
-                      value={signupPassword} onChange={e => setSignupPassword(e.target.value)} minLength={6}
-                      className={`gr-input-glass pr-icon ${signupErrs.password ? "has-error" : ""}`} />
-                    <PwToggle show={showSignupPw} toggle={() => setShowSignupPw(p => !p)} />
-                  </div>
-                  <FieldError msg={signupErrs.password} />
-                </div>
-
-                <div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/45 pointer-events-none z-10" />
-                    <input type={showConfirmPw ? "text" : "password"} placeholder="Confirm Password *"
-                      value={confirmPw} onChange={e => setConfirmPw(e.target.value)}
-                      className={`gr-input-glass pr-icon ${signupErrs.confirmPw ? "has-error" : ""}`} />
-                    <PwToggle show={showConfirmPw} toggle={() => setShowConfirmPw(p => !p)} />
-                  </div>
-                  <FieldError msg={signupErrs.confirmPw} />
-                </div>
-
-
-                <PrimaryBtn type="submit" disabled={signingUp}>
-                  {signingUp ? "Creating account…" : "Create Account"}
-                </PrimaryBtn>
-              </form>
-            </TabsContent>
-          </Tabs>
+                <FieldError msg={loginErrs.password} />
+              </div>
+              <PrimaryBtn type="submit" disabled={signingIn}>
+                {signingIn ? "Signing in…" : "Sign In to GoldenReg"}
+              </PrimaryBtn>
+              <button type="button" onClick={() => setForgotMode(true)}
+                className="w-full text-xs text-white/40 hover:text-white/75 transition-colors text-center pt-0.5">
+                Forgot your password?
+              </button>
+            </form>
+          </div>
         )}
       </div>
     </PageWrapper>
