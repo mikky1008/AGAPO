@@ -42,7 +42,7 @@ const describe = (log: any) => {
     verb = "Added";
     tone = "add";
   } else if (log.action === "DELETE") {
-    verb = "Deleted";
+    verb = "Removed";
     tone = "remove";
   } else if (log.action === "UPDATE") {
     const was = log.old_data?.deleted_at;
@@ -59,9 +59,9 @@ const describe = (log: any) => {
 };
 
 const toneClass = {
-  add: "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30",
-  edit: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
-  remove: "bg-red-500/15 text-red-400 border border-red-500/30",
+  add: "bg-emerald-500/15 text-emerald-500",
+  edit: "bg-amber-500/15 text-amber-500",
+  remove: "bg-red-500/15 text-red-400",
 };
 
 const AgentLogs = () => {
@@ -176,7 +176,7 @@ const AgentLogs = () => {
 
                       {/* What */}
                       <td className="p-3">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-col items-start gap-1.5">
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${toneClass[a.tone]}`}>
                             {a.verb}
                           </span>
