@@ -42,7 +42,7 @@ const Assistance = () => {
   const { data: records = [] } = useQuery({
     queryKey: ["assistance_records", showDeleted],
     queryFn: async () => {
-      let q = supabase.from("assistance_records").select("*, seniors(first_name, last_name)").order("created_at", { ascending: false });
+      let q = supabase.from("assistance_records").select("*, seniors(first_name, last_name)").is("deleted_at", null).order("created_at", { ascending: false });
       if (isAdmin && showDeleted) {
         q = supabase.from("assistance_records").select("*, seniors(first_name, last_name)").not("deleted_at", "is", null).order("created_at", { ascending: false });
       }
@@ -55,7 +55,7 @@ const Assistance = () => {
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("seniors").select("id, first_name, last_name, financial_ineligible, ineligibility_reason");
+      const { data, error } = await supabase.from("seniors").select("id, first_name, last_name, financial_ineligible, ineligibility_reason").is("deleted_at", null);
       if (error) throw error;
       return data;
     },

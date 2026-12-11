@@ -35,7 +35,7 @@ const Seniors = () => {
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors", showDeleted],
     queryFn: async () => {
-      let q = supabase.from("seniors").select("*").order("created_at", { ascending: false });
+      let q = supabase.from("seniors").select("*").is("deleted_at", null).order("created_at", { ascending: false });
       // RLS already filters deleted rows for non-admins; admins use showDeleted toggle
       if (isAdmin && showDeleted) {
         q = supabase.from("seniors").select("*").not("deleted_at", "is", null).order("created_at", { ascending: false });

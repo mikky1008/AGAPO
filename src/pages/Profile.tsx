@@ -67,7 +67,7 @@ const Profile = () => {
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("seniors").select("id");
+      const { data, error } = await supabase.from("seniors").select("id").is("deleted_at", null);
       if (error) throw error;
       return data;
     },

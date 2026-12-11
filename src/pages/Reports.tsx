@@ -17,7 +17,7 @@ const Reports = () => {
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("seniors").select("*");
+      const { data, error } = await supabase.from("seniors").select("*").is("deleted_at", null);
       if (error) throw error;
       return data;
     },
@@ -26,7 +26,7 @@ const Reports = () => {
   const { data: records = [] } = useQuery({
     queryKey: ["assistance_records"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("assistance_records").select("*, seniors(first_name, last_name)");
+      const { data, error } = await supabase.from("assistance_records").select("*, seniors(first_name, last_name)").is("deleted_at", null);
       if (error) throw error;
       return data;
     },

@@ -53,7 +53,7 @@ const NCSC = () => {
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("seniors").select("*");
+      const { data, error } = await supabase.from("seniors").select("*").is("deleted_at", null);
       if (error) throw error;
       return data;
     },
