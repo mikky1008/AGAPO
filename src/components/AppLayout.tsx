@@ -2,12 +2,12 @@ import { ReactNode, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, HandHeart, Trophy, FileText, LogOut,
-  Menu, PanelLeftClose, PanelLeft, User, Sun, Moon, Star, ScrollText,
+  Menu, PanelLeftClose, PanelLeft, User, Sun, Moon, Star, ScrollText, UserCog,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserRole } from "@/hooks/useUserRole";
+import { useUserRole, type PageKey } from "@/hooks/useUserRole";
 import { useTheme } from "@/contexts/ThemeContext";
 import NotificationBell from "@/components/NotificationBell";
 
@@ -21,8 +21,18 @@ const staffNavItems = [
 ];
 
 const adminOnlyNavItems = [
+  { to: "/staff-access", icon: UserCog, label: "Staff Access" },
   { to: "/agent-logs", icon: ScrollText, label: "Audit Log" },
 ];
+
+// Which page key each menu item belongs to (matches the admin's checkboxes)
+const PAGE_KEY_BY_PATH: Record<string, PageKey> = {
+  "/dashboard": "dashboard",
+  "/seniors": "seniors",
+  "/assistance": "assistance",
+  "/ncsc": "ncsc",
+  "/reports": "reports",
+};
 
 const BackgroundArt = () => (
   <svg
@@ -52,7 +62,7 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
   const location  = useLocation();
   const navigate  = useNavigate();
   const { signOut, user } = useAuth();
-  const { role, isAdmin } = useUserRole();
+  const { role, isAdmin, canAccess } = useUserRole();
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed,  setCollapsed]  = useState(false);
@@ -124,7 +134,10 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
 
         {/* Nav */}
         <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto">
-          {staffNavItems.slice(0, -1).map(renderNavItem)}
+          {staffNavItems
+            .slice(0, -1)
+            .filter((item) => canAccess(PAGE_KEY_BY_PATH[item.to]))
+            .map(renderNavItem)}
 
           {isAdmin && (
             <>

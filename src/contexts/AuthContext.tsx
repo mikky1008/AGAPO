@@ -18,6 +18,8 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
+const HEARTBEAT_MS = 60_000;
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -41,7 +43,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Presence heartbeat: lets the admin see who is logged in
+  useEffect(() => {
+    if (!user) return;
+
+    const beat = () => { (supabase as any).rpc("touch_presence"); };
+    const onVisible = () => { if (document.visibilityState === "visible") beat(); };
+
+    beat();
+    const id = setInterval(beat, HEARTBEAT_MS);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [user?.id]);
+
   const signOut = async () => {
+    try {
+      await (supabase as any).rpc("mark_offline");
+    } catch {
+      /* never block sign-out */
+    }
     await supabase.auth.signOut();
   };
 
