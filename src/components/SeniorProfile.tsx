@@ -27,6 +27,9 @@ interface SeniorProfileProps {
     living_status?: string;
     income_level?: string;
     photo?: string | null;
+    employment_status?: string | null;
+    valid_id_path?: string | null;
+    psa_path?: string | null;
   };
 }
 
@@ -45,6 +48,14 @@ const SeniorProfile = ({ senior }: SeniorProfileProps) => {
       return data;
     },
   });
+
+  const openDocument = async (path: string) => {
+    // Open the tab first so the browser does not block it as a popup
+    const tab = window.open("", "_blank");
+    const { data } = await supabase.storage.from("senior-documents").createSignedUrl(path, 60);
+    if (data && tab) tab.location.href = data.signedUrl;
+    else tab?.close();
+  };
 
   return (
     <div className="space-y-5">
@@ -93,6 +104,15 @@ const SeniorProfile = ({ senior }: SeniorProfileProps) => {
           <DollarSign className="w-4 h-4 shrink-0" />
           <span>Income: {senior.income_level || "N/A"}</span>
         </div>
+      </div>
+
+      <div className="text-sm space-y-2">
+        <p className="text-muted-foreground">Employment: {senior.employment_status || "Not recorded"}</p>
+        {([["Valid ID", senior.valid_id_path], ["PSA birth certificate", senior.psa_path]] as const).map(([label, path]) => (
+          <p key={label} className="text-muted-foreground">
+            {label}: {path ? <button type="button" className="text-primary underline" onClick={() => openDocument(path)}>View</button> : "Not uploaded"}
+          </p>
+        ))}
       </div>
 
       {records.length > 0 && (

@@ -227,6 +227,10 @@ export type Database = {
       }
       seniors: {
         Row: {
+          employment_status: string | null
+          marital_status: string | null
+          psa_path: string | null
+          valid_id_path: string | null
           address: string
           age: number
           agent_reasoning: string | null
@@ -258,6 +262,10 @@ export type Database = {
           with_family: boolean | null
         }
         Insert: {
+          employment_status?: string | null
+          marital_status?: string | null
+          psa_path?: string | null
+          valid_id_path?: string | null
           address: string
           age: number
           agent_reasoning?: string | null
@@ -285,8 +293,14 @@ export type Database = {
           registered_date?: string
           updated_at?: string
           with_family?: boolean | null
+          financial_ineligible?: boolean
+          ineligibility_reason?: string | null
         }
         Update: {
+          employment_status?: string | null
+          marital_status?: string | null
+          psa_path?: string | null
+          valid_id_path?: string | null
           address?: string
           age?: number
           agent_reasoning?: string | null
@@ -314,6 +328,8 @@ export type Database = {
           registered_date?: string
           updated_at?: string
           with_family?: boolean | null
+          financial_ineligible?: boolean
+          ineligibility_reason?: string | null
         }
         Relationships: []
       }

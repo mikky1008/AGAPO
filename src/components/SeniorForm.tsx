@@ -12,10 +12,20 @@ interface SeniorFormData {
   firstName: string; lastName: string; birthDate: string; gender: string;
   address: string; contactNumber: string; emergencyContact: string;
   illnesses: string; livingStatus: string; maritalStatus: string; incomeLevel: string;
+  employmentStatus: string; financialAid: string; ineligibilityReason: string;
 }
 
+export type SeniorDocuments = { validId: File | null; psa: File | null };
+
+const REASONS = ["Has SSS pension", "Has GSIS pension", "Has PAG-IBIG pension", "Has private pension", "Supported by family"];
+const OTHER = "Other income source";
+const MAX_FILE_MB = 5;
+
 interface SeniorFormProps {
-  onSubmit: (data: SeniorFormData, photoFile?: File | null) => void;
+  onSubmit: (data: SeniorFormData, photoFile?: File | null, documents?: SeniorDocuments) => void;
+  canEditEligibility?: boolean;
+  hasValidId?: boolean;
+  hasPsa?: boolean;
   initialData?: SeniorFormData;
   initialPhotoUrl?: string | null;
   submitLabel?: string;
@@ -25,6 +35,7 @@ const defaultForm: SeniorFormData = {
   firstName: "", lastName: "", birthDate: "", gender: "Male",
   address: "", contactNumber: "", emergencyContact: "",
   illnesses: "", livingStatus: "With Family", maritalStatus: "Single", incomeLevel: "0-10k",
+  employmentStatus: "", financialAid: "Eligible", ineligibilityReason: "",
 };
 
 // Max date allowed: must be at least 60 years old
@@ -45,7 +56,7 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-const SeniorForm = ({ onSubmit, initialData, initialPhotoUrl, submitLabel = "Register Senior" }: SeniorFormProps) => {
+const SeniorForm = ({ onSubmit, initialData, initialPhotoUrl, submitLabel = "Register Senior", canEditEligibility = true, hasValidId, hasPsa }: SeniorFormProps) => {
   const [form, setForm] = useState<SeniorFormData>(initialData || defaultForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(initialPhotoUrl || null);
@@ -57,13 +68,13 @@ const SeniorForm = ({ onSubmit, initialData, initialPhotoUrl, submitLabel = "Reg
   const [errors, setErrors] = useState<Partial<Record<keyof SeniorFormData, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof SeniorFormData, boolean>>>({});
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (initialData) {
-      setForm(initialData);
-      if (initialData.birthDate) setCalendarMonth(new Date(initialData.birthDate));
-    }
-  }, [initialData]);
+  const [documents, setDocuments] = useState<SeniorDocuments>({ validId: null, psa: null });
+  const [fileError, setFileError] = useState("");
+  const [reasonChoice, setReasonChoice] = useState(() => {
+    const r = initialData?.ineligibilityReason || "";
+    return !r ? "" : REASONS.includes(r) ? r : OTHER;
+  });
+  const [reasonError, setReasonError] = useState("");
 
   useEffect(() => {
     if (initialPhotoUrl) setPhotoPreview(initialPhotoUrl);
@@ -103,8 +114,31 @@ const SeniorForm = ({ onSubmit, initialData, initialPhotoUrl, submitLabel = "Reg
     const errs = validate(form);
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    onSubmit({ ...form, illnesses: "" }, photoFile);
+    if (form.financialAid === "Ineligible" && !form.ineligibilityReason.trim()) {
+      setReasonError("Choose or type the reason.");
+      return;
+    }
+    onSubmit(form, photoFile, documents);
   };
+
+  const documentField = (key: keyof SeniorDocuments, label: string, accept: string, onFile?: boolean) => (
+    <div className="space-y-1">
+      <Label htmlFor={`doc-${key}`} className="text-xs">{label}</Label>
+      <Input
+        id={`doc-${key}`}
+        type="file"
+        accept={accept}
+        onChange={(e) => {
+          const file = e.target.files?.[0] ?? null;
+          const tooBig = !!file && file.size > MAX_FILE_MB * 1024 * 1024;
+          if (tooBig) e.target.value = "";
+          setFileError(tooBig ? `${label} is larger than ${MAX_FILE_MB} MB. Choose a smaller file.` : "");
+          setDocuments((d) => ({ ...d, [key]: tooBig ? null : file }));
+        }}
+      />
+      {onFile && <p className="text-xs text-muted-foreground">Already on file. Choosing a new one replaces it.</p>}
+    </div>
+  );
 
   const selectedDate = form.birthDate ? new Date(form.birthDate) : undefined;
   const agePreview = selectedDate ? calculateAge(selectedDate) : null;
@@ -380,6 +414,51 @@ const SeniorForm = ({ onSubmit, initialData, initialPhotoUrl, submitLabel = "Reg
                 </Select>
               </div>
             </div>
+          </div>
+
+          <div>
+            {sectionLabel("Employment")}
+            <Label className="text-xs">Employment Status</Label>
+            <Select value={form.employmentStatus} onValueChange={(v) => setForm({ ...form, employmentStatus: v })}>
+              <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+              <SelectContent>
+                {["Employed", "Self-employed", "Unemployed", "Retired"].map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-3">
+            {sectionLabel("Financial Aid Eligibility")}
+            <Select value={form.financialAid} disabled={!canEditEligibility} onValueChange={(v) => { setForm({ ...form, financialAid: v }); setReasonError(""); }}>
+              <SelectTrigger aria-label="Financial aid eligibility"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Eligible">Eligible</SelectItem>
+                <SelectItem value="Ineligible">Ineligible</SelectItem>
+              </SelectContent>
+            </Select>
+            {!canEditEligibility && <p className="text-xs text-muted-foreground">Only an admin can change eligibility after registration.</p>}
+            {form.financialAid === "Ineligible" && (
+              <div className="space-y-2">
+                <Label className="text-xs">Reason<RequiredStar /></Label>
+                <Select value={reasonChoice} disabled={!canEditEligibility} onValueChange={(v) => { setReasonChoice(v); setReasonError(""); setForm({ ...form, ineligibilityReason: v === OTHER ? "" : v }); }}>
+                  <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
+                  <SelectContent>
+                    {[...REASONS, OTHER].map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {reasonChoice === OTHER && (
+                  <Input aria-label="Other reason" placeholder="Type the reason" disabled={!canEditEligibility} value={form.ineligibilityReason} onChange={(e) => setForm({ ...form, ineligibilityReason: e.target.value })} />
+                )}
+                {reasonError && <p className="text-xs text-red-500">{reasonError}</p>}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {sectionLabel("Documents")}
+            {documentField("validId", "Valid ID photo (any valid ID)", "image/jpeg,image/png,image/webp", hasValidId)}
+            {documentField("psa", "PSA birth certificate (photo or PDF)", "image/jpeg,image/png,image/webp,application/pdf", hasPsa)}
+            {fileError && <p className="text-xs text-red-500">{fileError}</p>}
           </div>
 
           {/* Submit button on mobile */}

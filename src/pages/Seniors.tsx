@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import SeniorForm from "@/components/SeniorForm";
+import SeniorForm, { type SeniorDocuments } from "@/components/SeniorForm";
 import SeniorProfile from "@/components/SeniorProfile";
 import ChatAgent from "@/components/ChatAgent";
 import { useToast } from "@/hooks/use-toast";
@@ -25,8 +25,6 @@ const Seniors = () => {
   const [editSenior, setEditSenior] = useState<any>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
-  const [ineligibilityDialog, setIneligibilityDialog] = useState<{ id: string; name: string; current: boolean; reason: string } | null>(null);
-  const [ineligibilityReason, setIneligibilityReason] = useState("");
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { isAdmin } = useUserRole();
@@ -55,37 +53,62 @@ const Seniors = () => {
     return data.publicUrl;
   };
 
+  // ID and birth certificate go to a private bucket. Returns the names of any that failed.
+  const uploadDocuments = async (docs: SeniorDocuments | undefined, seniorId: string) => {
+    const failed: string[] = [];
+    const items = [
+      { file: docs?.validId, name: "valid-id", column: "valid_id_path", label: "Valid ID" },
+      { file: docs?.psa, name: "psa", column: "psa_path", label: "PSA birth certificate" },
+    ];
+    for (const { file, name, column, label } of items) {
+      if (!file) continue;
+      const path = `${seniorId}/${name}-${Date.now()}.${file.name.split(".").pop()}`;
+      const { error } = await supabase.storage.from("senior-documents").upload(path, file);
+      const saved = error ? { error } : await supabase.from("seniors").update({ [column]: path } as any).eq("id", seniorId);
+      if (saved.error) failed.push(label);
+    }
+    return failed;
+  };
+
+  const warnFailed = (failed: string[]) => {
+    if (failed.length) toast({ title: "Record saved, but an upload failed", description: `${failed.join(" and ")} did not upload. Open Edit to try again.`, variant: "destructive" });
+  };
+
   const addMutation = useMutation({
-    mutationFn: async ({ payload, photoFile }: { payload: any; photoFile?: File | null }) => {
+    mutationFn: async ({ payload, photoFile, documents }: { payload: any; photoFile?: File | null; documents?: SeniorDocuments }) => {
       const { data, error } = await supabase.from("seniors").insert({ ...payload, created_by: user?.id }).select("id").single();
       if (error) throw error;
       if (photoFile && data) {
         const photoUrl = await uploadPhoto(photoFile, data.id);
         if (photoUrl) await supabase.from("seniors").update({ photo: photoUrl }).eq("id", data.id);
       }
+      return uploadDocuments(documents, data.id);
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (failed, variables) => {
       queryClient.invalidateQueries({ queryKey: ["seniors"] });
       setAddOpen(false);
       toast({ title: "Senior Registered", description: "New senior citizen has been added." });
       const name = `${variables.payload.first_name} ${variables.payload.last_name}`;
       sendNotificationEmail("new_senior", `New senior ${name} has been registered.`, "New Senior Registered");
+      warnFailed(failed);
     },
     onError: (error: any) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data, photoFile }: { id: string; data: any; photoFile?: File | null }) => {
+    mutationFn: async ({ id, data, photoFile, documents }: { id: string; data: any; photoFile?: File | null; documents?: SeniorDocuments }) => {
       let photoUrl = data.photo;
       if (photoFile) photoUrl = await uploadPhoto(photoFile, id);
       const { error } = await supabase.from("seniors").update({ ...data, photo: photoUrl || data.photo }).eq("id", id);
       if (error) throw error;
+      return uploadDocuments(documents, id);
     },
-    onSuccess: () => {
+    onSuccess: (failed) => {
       queryClient.invalidateQueries({ queryKey: ["seniors"] });
       setEditOpen(false);
       setEditSenior(null);
       toast({ title: "Senior Updated", description: "Record has been updated successfully." });
+      warnFailed(failed);
     },
     onError: (error: any) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
@@ -113,22 +136,6 @@ const Seniors = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["seniors"] });
       toast({ title: "Senior Restored", description: "Record has been restored successfully." });
-    },
-    onError: (error: any) => toast({ title: "Error", description: error.message, variant: "destructive" }),
-  });
-
-  const toggleIneligibilityMutation = useMutation({
-    mutationFn: async ({ id, ineligible, reason }: { id: string; ineligible: boolean; reason: string }) => {
-      const { error } = await supabase
-        .from("seniors")
-        .update({ financial_ineligible: ineligible, ineligibility_reason: ineligible ? reason : null } as any)
-        .eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["seniors"] });
-      toast({ title: "Updated", description: "Financial assistance eligibility updated." });
-      setIneligibilityDialog(null);
     },
     onError: (error: any) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
@@ -168,18 +175,22 @@ const Seniors = () => {
       with_family: formData.livingStatus === "With Family",
       living_status: formData.livingStatus,
       income_level: formData.incomeLevel,
+      marital_status: formData.maritalStatus,
+      employment_status: formData.employmentStatus || null,
+      financial_ineligible: formData.financialAid === "Ineligible",
+      ineligibility_reason: formData.financialAid === "Ineligible" ? formData.ineligibilityReason.trim() : null,
     };
     const priority = computePriority(seniorData as any);
     return { ...seniorData, priority_level: priority.level, priority_score: priority.score };
   };
 
-  const handleAddSenior = (formData: any, photoFile?: File | null) => {
-    addMutation.mutate({ payload: buildSeniorPayload(formData), photoFile });
+  const handleAddSenior = (formData: any, photoFile?: File | null, documents?: SeniorDocuments) => {
+    addMutation.mutate({ payload: buildSeniorPayload(formData), photoFile, documents });
   };
 
-  const handleEditSenior = (formData: any, photoFile?: File | null) => {
+  const handleEditSenior = (formData: any, photoFile?: File | null, documents?: SeniorDocuments) => {
     if (!editSenior) return;
-    updateMutation.mutate({ id: editSenior.id, data: buildSeniorPayload(formData), photoFile });
+    updateMutation.mutate({ id: editSenior.id, data: buildSeniorPayload(formData), photoFile, documents });
   };
 
   const openEdit = (senior: any) => { setEditSenior(senior); setEditOpen(true); };
@@ -197,7 +208,10 @@ const Seniors = () => {
       illnesses: editSenior.illnesses?.join(", ") || "",
       livingStatus: editSenior.living_status || (editSenior.living_alone ? "Living Alone" : "With Family"),
       maritalStatus: editSenior.marital_status || "Single",
-      incomeLevel: editSenior.income_level || "Low",
+      incomeLevel: editSenior.income_level || "0-10k",
+      employmentStatus: editSenior.employment_status || "",
+      financialAid: editSenior.financial_ineligible ? "Ineligible" : "Eligible",
+      ineligibilityReason: editSenior.ineligibility_reason || "",
     };
   };
 
@@ -302,19 +316,6 @@ const Seniors = () => {
                           </>
                         )}
                         {isAdmin && !isArchived && (
-                          <Button
-                            variant="ghost" size="sm"
-                            title="Mark as ineligible for financial assistance"
-                            className="text-muted-foreground"
-                            onClick={() => {
-                              setIneligibilityReason("");
-                              setIneligibilityDialog({ id: senior.id, name: `${senior.first_name} ${senior.last_name}`, current: false, reason: "" });
-                            }}
-                          >
-                            <span className="text-sm">🚫</span>
-                          </Button>
-                        )}
-                        {isAdmin && !isArchived && (
                           <Button variant="ghost" size="sm" onClick={() => setDeleteId(senior.id)} title="Archive" className="text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -373,19 +374,6 @@ const Seniors = () => {
                           </>
                         )}
                         {isAdmin && !isArchived && (
-                          <Button
-                            variant="ghost" size="sm"
-                            title="Restore eligibility for financial assistance"
-                            className="text-amber-400 hover:text-amber-300"
-                            onClick={() => {
-                              setIneligibilityReason((senior as any).ineligibility_reason || "");
-                              setIneligibilityDialog({ id: senior.id, name: `${senior.first_name} ${senior.last_name}`, current: true, reason: (senior as any).ineligibility_reason || "" });
-                            }}
-                          >
-                            <span className="text-sm">🚫</span>
-                          </Button>
-                        )}
-                        {isAdmin && !isArchived && (
                           <Button variant="ghost" size="sm" onClick={() => setDeleteId(senior.id)} title="Archive" className="text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -429,70 +417,11 @@ const Seniors = () => {
               initialData={getEditInitialData()}
               initialPhotoUrl={editSenior.photo || null}
               submitLabel="Save Changes"
+              canEditEligibility={isAdmin}
+              hasValidId={!!editSenior.valid_id_path}
+              hasPsa={!!editSenior.psa_path}
             />
           )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Financial Ineligibility Dialog */}
-      <Dialog open={!!ineligibilityDialog} onOpenChange={(open) => { if (!open) setIneligibilityDialog(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle style={{ fontFamily: "Sora, sans-serif" }}>
-              {ineligibilityDialog?.current ? "Remove Ineligibility" : "Mark as Ineligible for Financial Aid"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {ineligibilityDialog?.current
-                ? `Remove the financial aid restriction for ${ineligibilityDialog?.name}? They will be eligible for financial assistance again.`
-                : `Mark ${ineligibilityDialog?.name} as ineligible for financial assistance.`}
-            </p>
-            {!ineligibilityDialog?.current && (
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-foreground block">Reason <span className="text-red-400">*</span></label>
-                <div className="grid grid-cols-2 gap-2">
-                  {["Has SSS pension", "Has PAG-IBIG pension", "Has GSIS pension", "Has private pension", "Supported by family", "Other income source"].map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setIneligibilityReason(r)}
-                      className={`text-xs px-3 py-2 rounded-lg border text-left transition-colors ${ineligibilityReason === r ? "border-amber-500 bg-amber-500/10 text-amber-400" : "border-border text-muted-foreground hover:bg-muted/50"}`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Or type a custom reason..."
-                  value={ineligibilityReason}
-                  onChange={(e) => setIneligibilityReason(e.target.value)}
-                  className="w-full bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                />
-              </div>
-            )}
-            <div className="flex gap-2 pt-1">
-              <button
-                className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
-                onClick={() => setIneligibilityDialog(null)}
-              >Cancel</button>
-              <button
-                className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 ${ineligibilityDialog?.current ? "bg-emerald-600" : "bg-amber-600"}`}
-                disabled={!ineligibilityDialog?.current && !ineligibilityReason.trim()}
-                onClick={() => {
-                  if (!ineligibilityDialog) return;
-                  toggleIneligibilityMutation.mutate({
-                    id: ineligibilityDialog.id,
-                    ineligible: !ineligibilityDialog.current,
-                    reason: ineligibilityReason.trim(),
-                  });
-                }}
-              >
-                {ineligibilityDialog?.current ? "✓ Restore Eligibility" : "⚠️ Mark Ineligible"}
-              </button>
-            </div>
-          </div>
         </DialogContent>
       </Dialog>
 

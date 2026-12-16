@@ -198,6 +198,8 @@ export const buildIndividualReport = (
       heading: "Household and Income",
       rows: [
         ["Living status", senior.living_status || "-"],
+        ["Marital status", senior.marital_status || "-"],
+        ["Employment status", senior.employment_status || "-"],
         ["Income level", INCOME_LABELS[senior.income_level] ?? (senior.income_level || "-")],
       ],
     },
