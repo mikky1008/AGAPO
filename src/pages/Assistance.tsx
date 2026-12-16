@@ -19,7 +19,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 const todayStr = () => new Date().toISOString().split("T")[0];
-const emptyForm = { seniorId: "", type: "Financial", description: "", amount: "", givenBy: "", dateGiven: todayStr(), status: "Completed" };
+const emptyForm = { seniorId: "", type: "Financial", description: "", amount: "", givenBy: "", dateGiven: todayStr(), status: "Pending" };
 
 const Assistance = () => {
   const [search, setSearch] = useState("");
@@ -203,8 +203,8 @@ const Assistance = () => {
         <Select value={form.status} onValueChange={(v) => handleFormChange("status", v)}>
           <SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="Completed">Completed (aid released)</SelectItem>
             <SelectItem value="Pending">Pending (not yet released)</SelectItem>
+            <SelectItem value="Completed">Completed (aid released)</SelectItem>
           </SelectContent>
         </Select>
       </div>
