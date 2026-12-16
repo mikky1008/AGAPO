@@ -201,7 +201,11 @@ const Login = () => {
     } else {
       // Record the sign-in in the audit log (never block login if it fails)
       try {
-        await (supabase as any).rpc("log_auth_event", { _event: "LOGIN" });
+        // Staff sign-ins are logged after they enter their name (OperatorGate)
+        const { data: access } = await (supabase as any).rpc("get_my_access");
+        if (access?.role !== "staff") {
+          await (supabase as any).rpc("log_auth_event", { _event: "LOGIN" });
+        }
       } catch {
         /* ignore */
       }

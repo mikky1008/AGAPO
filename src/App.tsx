@@ -18,6 +18,7 @@ import AgentLogs from "./pages/AgentLogs";
 import StaffAccess from "./pages/StaffAccess";
 import { useUserRole, ALL_PAGES, type PageKey } from "./hooks/useUserRole";
 import AppLayout from "./components/AppLayout";
+import OperatorGate from "./components/OperatorGate";
 
 const queryClient = new QueryClient();
 
@@ -54,9 +55,11 @@ const ProtectedRoute = ({ children, page, adminOnly }: { children: React.ReactNo
   if (loading) return <Loading />;
   if (!user) return <Navigate to="/" replace />;
   return (
-    <AppLayout>
-      <AccessGuard page={page} adminOnly={adminOnly}>{children}</AccessGuard>
-    </AppLayout>
+    <OperatorGate>
+      <AppLayout>
+        <AccessGuard page={page} adminOnly={adminOnly}>{children}</AccessGuard>
+      </AppLayout>
+    </OperatorGate>
   );
 };
 
