@@ -6,8 +6,9 @@ import { CheckCircle2, Clock, Download, FileText, Gift, Search, Star, Trophy, Us
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/useUserRole";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import { generateReportPdf, type Signatory } from "@/lib/pdfReport";
+import { buildNcscReport } from "@/lib/reportBuilders";
+import ReportSignatoryDialog from "@/components/ReportSignatoryDialog";
 
 const MILESTONES = [
   { age: 80,  label: "80th Birthday",     amount: 10000,  badge: "bg-amber-500/15 text-amber-400 border-amber-500/30",   icon: "🏅" },
@@ -23,8 +24,6 @@ type Payout = {
   id: string; senior_id: string; milestone_age: number; amount: number;
   date_given: string; given_by: string; remarks: string | null; created_at: string;
 };
-
-type SignatoryInfo = { preparedBy: string; preparedByPosition: string; signedBy: string; signedByPosition: string };
 
 const NCSC = () => {
   const { toast } = useToast();
@@ -44,11 +43,7 @@ const NCSC = () => {
   // Notification panel
 
   // Export
-  const [exportModal, setExportModal] = useState<"csv" | "pdf" | null>(null);
-  const [signatory, setSignatory] = useState<SignatoryInfo>({
-    preparedBy: "", preparedByPosition: "",
-    signedBy: "", signedByPosition: "",
-  });
+  const [exportModal, setExportModal] = useState<"Paid" | "Pending" | null>(null);
 
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
@@ -157,111 +152,24 @@ const NCSC = () => {
     });
   };
 
-  // ── Export helpers ──────────────────────────────────────────────
-  const buildRows = () => {
-    const rows: any[] = [];
-    eligibleSeniors.forEach((s: any) => {
-      MILESTONES.filter((m) => s.currentAge >= m.age).forEach((m) => {
-        const payout = payouts.find((p) => p.senior_id === s.id && p.milestone_age === m.age);
-        rows.push({
-          name: `${s.first_name} ${s.last_name}`,
-          age: s.currentAge,
-          milestone: m.age === 100 ? "100 – Centenarian" : `${m.age}`,
-          amount: m.amount,
-          dateGiven: payout?.date_given || "",
-          givenBy: payout?.given_by || "",
-          remarks: payout?.remarks || "",
-          status: payout ? "Paid" : "Pending",
-        });
-      });
-    });
-    return rows;
+  // ── PDF export (Paid / Pending) ─────────────────────────────────
+  const handleExport = async (signatory: Signatory) => {
+    if (!exportModal) return;
+    try {
+      const built = buildNcscReport(seniors, payouts, exportModal);
+      if (built.count === 0) {
+        toast({ title: "Nothing to export", description: `There are no ${exportModal.toLowerCase()} milestones yet.` });
+        setExportModal(null);
+        return;
+      }
+      await generateReportPdf({ ...built.options, signatory });
+      toast({ title: "PDF downloaded", description: built.options.fileName });
+      setExportModal(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (e: any) {
+      toast({ title: "Could not create PDF", description: e?.message ?? "Unknown error", variant: "destructive" });
+    }
   };
-
-  const handleCSV = () => {
-    const rows = buildRows();
-    let csv = "Name,Age,Milestone Age,Amount (PHP),Date Given,Given By,Remarks,Status\n";
-    rows.forEach((r) => {
-      csv += `"${r.name}",${r.age},"${r.milestone}",${r.amount},"${r.dateGiven}","${r.givenBy}","${r.remarks}","${r.status}"\n`;
-    });
-    csv += `\n`;
-    csv += `"Prepared by:","${signatory.preparedBy}"\n`;
-    csv += `"Position:","${signatory.preparedByPosition}"\n`;
-    csv += `\n`;
-    csv += `"Signed/Approved by:","${signatory.signedBy}"\n`;
-    csv += `"Position:","${signatory.signedByPosition}"\n`;
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `NCSC_ECA_Payout_Report_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setExportModal(null);
-    toast({ title: "CSV Downloaded", description: "NCSC/ECA report saved." });
-  };
-
-  const handlePDF = () => {
-    const rows = buildRows();
-    const doc = new jsPDF({ orientation: "landscape" });
-    const today = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
-    doc.setFontSize(13);
-    doc.setFont("helvetica", "bold");
-    doc.text("REPUBLIC OF THE PHILIPPINES", 148, 14, { align: "center" });
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "normal");
-    doc.text("Municipality of Mainit", 148, 20, { align: "center" });
-    doc.text("Office of Senior Citizens Affairs (OSCA)", 148, 26, { align: "center" });
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "bold");
-    doc.text("NCSC / ECA PROGRESSIVE PAYOUT REPORT", 148, 35, { align: "center" });
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Date Generated: ${today}`, 14, 43);
-    doc.text(`Total Eligible Seniors (80+): ${totalEligible}     Total Disbursed: PHP ${totalDisbursed.toLocaleString()}     Pending Milestones: ${pendingPayouts}`, 14, 49);
-    autoTable(doc, {
-      startY: 54,
-      head: [["Name", "Age", "Milestone", "Amount (PHP)", "Date Given", "Given By", "Remarks", "Status"]],
-      body: rows.map((r) => [
-        r.name, r.age, r.milestone,
-        `₱${Number(r.amount).toLocaleString()}`,
-        r.dateGiven || "—", r.givenBy || "—", r.remarks || "—", r.status,
-      ]),
-      styles: { fontSize: 7.5, cellPadding: 2.5 },
-      headStyles: { fillColor: [139, 26, 16], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [250, 245, 240] },
-      columnStyles: { 7: { fontStyle: "bold" } },
-      didParseCell: (data: any) => {
-        if (data.section === "body" && data.column.index === 7) {
-          data.cell.styles.textColor = data.cell.raw === "Paid" ? [22, 163, 74] : [180, 100, 0];
-        }
-      },
-    });
-    const finalY = (doc as any).lastAutoTable.finalY + 16;
-    const pageW = doc.internal.pageSize.getWidth();
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.text("Prepared by:", 30, finalY);
-    doc.setFont("helvetica", "bold");
-    doc.text(signatory.preparedBy || "___________________________", 30, finalY + 12);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text(signatory.preparedByPosition || "Position / Designation", 30, finalY + 17);
-    doc.line(30, finalY + 13, 100, finalY + 13);
-    doc.setFontSize(9);
-    doc.text("Signed / Approved by:", pageW - 100, finalY);
-    doc.setFont("helvetica", "bold");
-    doc.text(signatory.signedBy || "___________________________", pageW - 100, finalY + 12);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text(signatory.signedByPosition || "Position / Designation", pageW - 100, finalY + 17);
-    doc.line(pageW - 100, finalY + 13, pageW - 30, finalY + 13);
-    doc.save(`NCSC_ECA_Payout_Report_${new Date().toISOString().split("T")[0]}.pdf`);
-    setExportModal(null);
-    toast({ title: "PDF Downloaded", description: "NCSC/ECA report saved." });
-  };
-
-  const signatoryValid = signatory.preparedBy.trim() && signatory.signedBy.trim();
 
   // ── Render ──────────────────────────────────────────────────────
   return (
@@ -291,17 +199,18 @@ const NCSC = () => {
             <Gift className="w-4 h-4" /> Record Payout
           </button>
           <button
-            onClick={() => setExportModal("csv")}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all"
+            onClick={() => setExportModal("Paid")}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white transition-all hover:opacity-90"
+            style={{ background: "linear-gradient(135deg, hsl(142,65%,38%), hsl(160,55%,32%))" }}
           >
-            <FileText className="w-4 h-4" /> CSV
+            <Download className="w-4 h-4" /> Paid PDF
           </button>
           <button
-            onClick={() => setExportModal("pdf")}
+            onClick={() => setExportModal("Pending")}
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white transition-all hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}
+            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(25,75%,42%))" }}
           >
-            <Download className="w-4 h-4" /> PDF Report
+            <Download className="w-4 h-4" /> Pending PDF
           </button>
         </div>
       </div>
@@ -596,80 +505,13 @@ const NCSC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Export Modal (Signatory) ── */}
-      <Dialog open={!!exportModal} onOpenChange={(open) => { if (!open) setExportModal(null); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <div className="space-y-5">
-            <DialogHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}>
-                  {exportModal === "pdf" ? <Download className="w-4 h-4 text-white" /> : <FileText className="w-4 h-4 text-white" />}
-                </div>
-                <div>
-                  <DialogTitle style={{ fontFamily: "Sora, sans-serif" }}>
-                    Export {exportModal === "pdf" ? "PDF" : "CSV"} Report
-                  </DialogTitle>
-                  <p className="text-xs text-muted-foreground">Fill in signatory details to include at the end of the document.</p>
-                </div>
-              </div>
-            </DialogHeader>
-
-            <div className="space-y-3">
-              <p className="text-xs font-semibold text-primary uppercase tracking-widest border-b border-primary/20 pb-1">Prepared By</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="field-label block mb-1 text-xs">Full Name <span className="text-red-400">*</span></label>
-                  <input className="w-full bg-muted/50 border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    placeholder="e.g. Juan Dela Cruz" value={signatory.preparedBy}
-                    onChange={(e) => setSignatory({ ...signatory, preparedBy: e.target.value })} />
-                </div>
-                <div>
-                  <label className="field-label block mb-1 text-xs">Position / Designation</label>
-                  <input className="w-full bg-muted/50 border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    placeholder="e.g. OSCA Officer" value={signatory.preparedByPosition}
-                    onChange={(e) => setSignatory({ ...signatory, preparedByPosition: e.target.value })} />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs font-semibold text-primary uppercase tracking-widest border-b border-primary/20 pb-1">Signed / Approved By</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="field-label block mb-1 text-xs">Full Name <span className="text-red-400">*</span></label>
-                  <input className="w-full bg-muted/50 border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    placeholder="e.g. Maria Santos" value={signatory.signedBy}
-                    onChange={(e) => setSignatory({ ...signatory, signedBy: e.target.value })} />
-                </div>
-                <div>
-                  <label className="field-label block mb-1 text-xs">Position / Designation</label>
-                  <input className="w-full bg-muted/50 border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    placeholder="e.g. Municipal Mayor" value={signatory.signedByPosition}
-                    onChange={(e) => setSignatory({ ...signatory, signedByPosition: e.target.value })} />
-                </div>
-              </div>
-            </div>
-
-            {!signatoryValid && (
-              <p className="text-xs text-amber-400 flex items-center gap-1">
-                <span>⚠</span> Both "Prepared by" and "Signed by" full names are required.
-              </p>
-            )}
-
-            <div className="flex gap-2 pt-1">
-              <button className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
-                onClick={() => setExportModal(null)}>Cancel</button>
-              <button className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}
-                disabled={!signatoryValid}
-                onClick={exportModal === "pdf" ? handlePDF : handleCSV}>
-                Download {exportModal === "pdf" ? "PDF" : "CSV"}
-              </button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* ── Export dialog (signatories) ── */}
+      <ReportSignatoryDialog
+        open={!!exportModal}
+        onOpenChange={(o) => { if (!o) setExportModal(null); }}
+        title={`Download ${exportModal ?? ""} NCSC / ECA report`}
+        onConfirm={handleExport}
+      />
     </div>
   );
 };

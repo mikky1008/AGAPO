@@ -1,34 +1,53 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { FileText, Download, Trophy, ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { FileText, Download, Trophy, UserSearch, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { calculateAge } from "@/lib/priorityScoring";
+import { generateReportPdf, loadPhoto, type Signatory } from "@/lib/pdfReport";
+import ReportSignatoryDialog from "@/components/ReportSignatoryDialog";
+import {
+  buildAssistanceReport,
+  buildIndividualReport,
+  buildNcscReport,
+  buildNcscRows,
+  buildSeniorsReport,
+  php,
+  type PayoutRow,
+} from "@/lib/reportBuilders";
 
-const NCSC_MILESTONES = [80, 85, 90, 95, 100];
-const MILESTONE_AMOUNTS: Record<number, number> = { 80: 10000, 85: 10000, 90: 10000, 95: 10000, 100: 100000 };
+type Job =
+  | { kind: "seniors"; gender: "Male" | "Female" }
+  | { kind: "assistance"; status: "Completed" | "Pending" }
+  | { kind: "ncsc"; status: "Paid" | "Pending" }
+  | { kind: "individual"; seniorId: string };
 
 const Reports = () => {
   const { toast } = useToast();
+  const [job, setJob] = useState<Job | null>(null);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<any>(null);
 
   const { data: seniors = [] } = useQuery({
     queryKey: ["seniors"],
     queryFn: async () => {
       const { data, error } = await supabase.from("seniors").select("*").is("deleted_at", null);
       if (error) throw error;
-      return data;
+      return data as any[];
     },
   });
 
   const { data: records = [] } = useQuery({
     queryKey: ["assistance_records"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("assistance_records").select("*, seniors(first_name, last_name)").is("deleted_at", null);
+      const { data, error } = await supabase
+        .from("assistance_records")
+        .select("*, seniors(first_name, last_name)")
+        .is("deleted_at", null);
       if (error) throw error;
-      return data;
+      return data as any[];
     },
   });
 
@@ -38,197 +57,72 @@ const Reports = () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("ncsc_payouts").select("*");
       if (error) throw error;
-      return (data ?? []) as { senior_id: string; milestone_age: number; amount: number; date_given: string; given_by: string }[];
+      return (data ?? []) as PayoutRow[];
     },
   });
 
-  const downloadCSV = (type: "seniors" | "assistance" | "ncsc") => {
-    let csv = "";
-    if (type === "seniors") {
-      csv = "Status,Name,Age,Gender,Address,Income Level,Living Status,Ineligibility Reason\n";
-      seniors.filter((s: any) => !s.financial_ineligible).forEach((s: any) => {
-        const age = calculateAge(s.birth_date);
-        csv += `"Eligible","${s.first_name} ${s.last_name}",${age},${s.gender},"${s.address}",${s.income_level || "Low"},${s.living_status || "N/A"},""\n`;
-      });
-      seniors.filter((s: any) => s.financial_ineligible).forEach((s: any) => {
-        const age = calculateAge(s.birth_date);
-        csv += `"Ineligible","${s.first_name} ${s.last_name}",${age},${s.gender},"${s.address}",${s.income_level || "Low"},${s.living_status || "N/A"},"${s.ineligibility_reason || ""}"\n`;
-      });
-    } else if (type === "assistance") {
-      csv = "Senior,Type,Description,Amount,Date,Status,Given By\n";
-      records.forEach((r: any) => {
-        csv += `"${r.seniors?.first_name} ${r.seniors?.last_name}",${r.type},"${r.description}",${r.amount},${r.date_given},${r.status},"${r.given_by}"\n`;
-      });
-    } else if (type === "ncsc") {
-      csv = "Name,Age,Milestone Age,Amount,Date Given,Given By,Status\n";
-      const eligible = seniors
-        .map((s: any) => ({ ...s, currentAge: calculateAge(s.birth_date) }))
-        .filter((s: any) => s.currentAge >= 80);
-      eligible.forEach((s: any) => {
-        NCSC_MILESTONES.filter((m) => s.currentAge >= m).forEach((m) => {
-          const payout = payouts.find((p) => p.senior_id === s.id && p.milestone_age === m);
-          csv += `"${s.first_name} ${s.last_name}",${s.currentAge},${m},${MILESTONE_AMOUNTS[m]},${payout?.date_given || ""},${payout?.given_by || ""},${payout ? "Paid" : "Pending"}\n`;
-        });
-      });
-    }
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `goldenreg_${type}_report.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Report Downloaded", description: `${type} report saved as CSV.` });
-  };
+  // ── counts shown on the buttons ──
+  const male = seniors.filter((s) => s.gender === "Male").length;
+  const female = seniors.filter((s) => s.gender === "Female").length;
+  const completed = records.filter((r) => r.status === "Completed").length;
+  const uncompleted = records.filter((r) => r.status === "Pending").length;
+  const ncscRows = buildNcscRows(seniors, payouts);
+  const ncscPaid = ncscRows.filter((r) => r.status === "Paid").length;
+  const ncscPending = ncscRows.filter((r) => r.status === "Pending").length;
 
-  const downloadPDF = (type: "seniors" | "assistance" | "ncsc") => {
-    const doc = new jsPDF();
-    const today = new Date().toLocaleDateString();
-    doc.setFontSize(16);
-    doc.text("GoldenReg - Municipality of Mainit", 14, 15);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${today}`, 14, 22);
-
-    if (type === "seniors") {
-      doc.setFontSize(13);
-      doc.text("Senior Citizens Report", 14, 32);
-
-      const eligibleSeniors = seniors.filter((s: any) => !s.financial_ineligible);
-      const ineligibleSeniors = seniors.filter((s: any) => s.financial_ineligible);
-
-      doc.setFontSize(10);
-      doc.setTextColor(60, 120, 60);
-      doc.text("Eligible Seniors", 14, 40);
-      doc.setTextColor(0, 0, 0);
-      autoTable(doc, {
-        startY: 44,
-        head: [["Name", "Age", "Gender", "Address", "Income", "Living"]],
-        body: eligibleSeniors.map((s: any) => [
-          `${s.first_name} ${s.last_name}`,
-          calculateAge(s.birth_date),
-          s.gender,
-          s.address,
-          s.income_level || "Low",
-          s.living_status || "N/A",
-        ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [22, 163, 74] },
-      });
-
-      const afterEligibleY = (doc as any).lastAutoTable.finalY + 8;
-      doc.setFontSize(10);
-      doc.setTextColor(180, 100, 0);
-      doc.text("Ineligible for Financial Assistance", 14, afterEligibleY);
-      doc.setTextColor(0, 0, 0);
-      autoTable(doc, {
-        startY: afterEligibleY + 4,
-        head: [["Name", "Age", "Gender", "Address", "Income", "Living", "Reason"]],
-        body: ineligibleSeniors.map((s: any) => [
-          `${s.first_name} ${s.last_name}`,
-          calculateAge(s.birth_date),
-          s.gender,
-          s.address,
-          s.income_level || "Low",
-          s.living_status || "N/A",
-          s.ineligibility_reason || "—",
-        ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [202, 138, 4] },
-      });
-    } else if (type === "assistance") {
-      doc.setFontSize(13);
-      doc.text("Assistance Records Report", 14, 32);
-      autoTable(doc, {
-        startY: 38,
-        head: [["Senior", "Type", "Description", "Amount", "Date", "Status", "Given By"]],
-        body: records.map((r: any) => [
-          `${r.seniors?.first_name} ${r.seniors?.last_name}`,
-          r.type, r.description,
-          `₱${Number(r.amount).toLocaleString()}`,
-          r.date_given, r.status, r.given_by,
-        ]),
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [139, 26, 16] },
-      });
-    } else if (type === "ncsc") {
-      doc.setFontSize(13);
-      doc.text("NCSC / ECA Progressive Payout Report", 14, 32);
-      const eligible = seniors
-        .map((s: any) => ({ ...s, currentAge: calculateAge(s.birth_date) }))
-        .filter((s: any) => s.currentAge >= 80);
-      const rows: any[] = [];
-      eligible.forEach((s: any) => {
-        NCSC_MILESTONES.filter((m) => s.currentAge >= m).forEach((m) => {
-          const payout = payouts.find((p) => p.senior_id === s.id && p.milestone_age === m);
-          rows.push([
-            `${s.first_name} ${s.last_name}`,
-            s.currentAge,
-            m === 100 ? "100 (Centenarian)" : `${m}`,
-            `₱${MILESTONE_AMOUNTS[m].toLocaleString()}`,
-            payout?.date_given || "—",
-            payout?.given_by || "—",
-            payout ? "Paid" : "Pending",
-          ]);
-        });
-      });
-      autoTable(doc, {
-        startY: 38,
-        head: [["Name", "Age", "Milestone", "Amount", "Date Given", "Given By", "Status"]],
-        body: rows,
-        styles: { fontSize: 7 },
-        headStyles: { fillColor: [139, 26, 16] },
-        didParseCell: (data: any) => {
-          if (data.section === "body" && data.column.index === 6) {
-            data.cell.styles.textColor = data.cell.raw === "Paid" ? [22, 163, 74] : [202, 138, 4];
-          }
-        },
-      });
-    }
-
-    doc.save(`goldenreg_${type}_report.pdf`);
-    toast({ title: "Report Downloaded", description: `${type} report saved as PDF.` });
-  };
-
-  const totalAid = records.reduce((sum: number, r: any) => sum + Number(r.amount), 0);
-  const byType = records.reduce((acc: Record<string, number>, r: any) => {
+  const totalAid = records.reduce((sum, r) => sum + Number(r.amount), 0);
+  const byType = records.reduce((acc: Record<string, number>, r) => {
     acc[r.type] = (acc[r.type] || 0) + Number(r.amount);
     return acc;
-  }, {} as Record<string, number>);
-
-  const ncscEligible = seniors
-    .map((s: any) => ({ ...s, currentAge: calculateAge(s.birth_date) }))
-    .filter((s: any) => s.currentAge >= 80);
+  }, {});
+  const ncscEligible = seniors.filter((s) => calculateAge(s.birth_date) >= 80);
   const totalNcscPaid = payouts.reduce((sum, p) => sum + Number(p.amount), 0);
-  const totalNcscPending = ncscEligible.reduce((count, s: any) => {
-    NCSC_MILESTONES.forEach((m) => {
-      if (s.currentAge >= m && !payouts.some((p) => p.senior_id === s.id && p.milestone_age === m)) count++;
-    });
-    return count;
-  }, 0);
 
-  const DownloadDropdown = ({ type, label }: { type: "seniors" | "assistance" | "ncsc"; label?: string }) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="w-full">
-          <Download className="w-4 h-4 mr-2" /> {label || "Download Report"} <ChevronDown className="w-4 h-4 ml-2" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => downloadCSV(type)}>
-          <FileText className="w-4 h-4 mr-2" /> Download as CSV
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => downloadPDF(type)}>
-          <FileText className="w-4 h-4 mr-2" /> Download as PDF
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+  // ── individual search ──
+  const matches =
+    query.trim().length > 0 && !picked
+      ? seniors
+          .filter((s) => `${s.first_name} ${s.last_name} ${s.last_name} ${s.first_name}`.toLowerCase().includes(query.trim().toLowerCase()))
+          .slice(0, 8)
+      : [];
+
+  // ── run a download once the signatories are confirmed ──
+  const run = async (signatory: Signatory) => {
+    if (!job) return;
+    try {
+      let built;
+      if (job.kind === "seniors") built = buildSeniorsReport(seniors, job.gender);
+      else if (job.kind === "assistance") built = buildAssistanceReport(records, job.status);
+      else if (job.kind === "ncsc") built = buildNcscReport(seniors, payouts, job.status);
+      else {
+        const s = seniors.find((x) => x.id === job.seniorId);
+        if (!s) throw new Error("Senior not found");
+        built = buildIndividualReport(s, records, payouts, await loadPhoto(s.photo));
+      }
+      if (built.count === 0) {
+        toast({ title: "Nothing to export", description: "There are no records for this report yet." });
+        setJob(null);
+        return;
+      }
+      await generateReportPdf({ ...built.options, signatory });
+      toast({ title: "PDF downloaded", description: built.options.fileName });
+      setJob(null);
+    } catch (e: any) {
+      toast({ title: "Could not create PDF", description: e?.message ?? "Unknown error", variant: "destructive" });
+    }
+  };
+
+  const PdfButton = ({ label, count, onClick }: { label: string; count: number; onClick: () => void }) => (
+    <Button variant="outline" className="flex-1" onClick={onClick}>
+      <Download className="w-4 h-4 mr-2" /> {label} <span className="ml-1.5 text-muted-foreground">({count})</span>
+    </Button>
   );
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
         <h1 className="page-title">Reports</h1>
-        <p className="page-subtitle">Generate and download reports</p>
+        <p className="page-subtitle">Generate and download official PDF reports</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -240,11 +134,14 @@ const Reports = () => {
           </div>
           <div className="space-y-2 text-sm">
             <p className="text-muted-foreground">Total Registered: <span className="font-semibold text-foreground">{seniors.length}</span></p>
-            <p className="text-muted-foreground">Male: <span className="font-semibold text-foreground">{seniors.filter((s: any) => s.gender === "Male").length}</span></p>
-            <p className="text-muted-foreground">Female: <span className="font-semibold text-foreground">{seniors.filter((s: any) => s.gender === "Female").length}</span></p>
-            <p className="text-muted-foreground">Living Alone: <span className="font-semibold text-foreground">{seniors.filter((s: any) => s.living_status === "Living Alone" || s.living_alone).length}</span></p>
+            <p className="text-muted-foreground">Male: <span className="font-semibold text-foreground">{male}</span></p>
+            <p className="text-muted-foreground">Female: <span className="font-semibold text-foreground">{female}</span></p>
+            <p className="text-muted-foreground">Living Alone: <span className="font-semibold text-foreground">{seniors.filter((s) => s.living_status === "Living Alone" || s.living_alone).length}</span></p>
           </div>
-          <DownloadDropdown type="seniors" />
+          <div className="flex gap-2">
+            <PdfButton label="Female" count={female} onClick={() => setJob({ kind: "seniors", gender: "Female" })} />
+            <PdfButton label="Male" count={male} onClick={() => setJob({ kind: "seniors", gender: "Male" })} />
+          </div>
         </div>
 
         {/* Assistance Report */}
@@ -255,29 +152,94 @@ const Reports = () => {
           </div>
           <div className="space-y-2 text-sm">
             <p className="text-muted-foreground">Total Records: <span className="font-semibold text-foreground">{records.length}</span></p>
-            <p className="text-muted-foreground">Total Amount: <span className="font-semibold text-foreground">₱{totalAid.toLocaleString()}</span></p>
+            <p className="text-muted-foreground">Total Amount: <span className="font-semibold text-foreground">{php(totalAid)}</span></p>
             {Object.entries(byType).map(([type, amount]) => (
-              <p key={type} className="text-muted-foreground">{type}: <span className="font-semibold text-foreground">₱{(amount as number).toLocaleString()}</span></p>
+              <p key={type} className="text-muted-foreground">{type}: <span className="font-semibold text-foreground">{php(amount as number)}</span></p>
             ))}
           </div>
-          <DownloadDropdown type="assistance" />
+          <div className="flex gap-2">
+            <PdfButton label="Completed" count={completed} onClick={() => setJob({ kind: "assistance", status: "Completed" })} />
+            <PdfButton label="Uncompleted" count={uncompleted} onClick={() => setJob({ kind: "assistance", status: "Pending" })} />
+          </div>
         </div>
 
         {/* NCSC / ECA Report */}
         <div className="stat-card space-y-4">
           <div className="flex items-center gap-3">
-            <Trophy className="w-5 h-5 text-amber-400" />
+            <Trophy className="w-5 h-5 text-amber-500" />
             <h2 className="text-base font-semibold text-foreground" style={{ fontFamily: "Sora, sans-serif" }}>NCSC / ECA Report</h2>
           </div>
           <div className="space-y-2 text-sm">
             <p className="text-muted-foreground">Eligible (80+): <span className="font-semibold text-foreground">{ncscEligible.length}</span></p>
-            <p className="text-muted-foreground">Centenarians (100): <span className="font-semibold text-foreground">{ncscEligible.filter((s: any) => s.currentAge >= 100).length}</span></p>
-            <p className="text-muted-foreground">Total Disbursed: <span className="font-semibold text-foreground">₱{totalNcscPaid.toLocaleString()}</span></p>
-            <p className="text-muted-foreground">Pending Milestones: <span className="font-semibold text-amber-400">{totalNcscPending}</span></p>
+            <p className="text-muted-foreground">Centenarians (100): <span className="font-semibold text-foreground">{ncscEligible.filter((s) => calculateAge(s.birth_date) >= 100).length}</span></p>
+            <p className="text-muted-foreground">Total Disbursed: <span className="font-semibold text-foreground">{php(totalNcscPaid)}</span></p>
+            <p className="text-muted-foreground">Pending Milestones: <span className="font-semibold text-amber-500">{ncscPending}</span></p>
           </div>
-          <DownloadDropdown type="ncsc" label="Download NCSC Report" />
+          <div className="flex gap-2">
+            <PdfButton label="Paid" count={ncscPaid} onClick={() => setJob({ kind: "ncsc", status: "Paid" })} />
+            <PdfButton label="Pending" count={ncscPending} onClick={() => setJob({ kind: "ncsc", status: "Pending" })} />
+          </div>
         </div>
       </div>
+
+      {/* Individual record */}
+      <div className="stat-card space-y-4 max-w-2xl">
+        <div className="flex items-center gap-3">
+          <UserSearch className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-semibold text-foreground" style={{ fontFamily: "Sora, sans-serif" }}>Individual Senior Record</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">Search a senior citizen by name to download their full record as a PDF, including assistance received.</p>
+
+        <div className="relative">
+          <Input
+            placeholder="Type a name…"
+            value={picked ? `${picked.first_name} ${picked.last_name}` : query}
+            onChange={(e) => { setPicked(null); setQuery(e.target.value); }}
+            className="pr-9"
+          />
+          {(picked || query) && (
+            <button
+              type="button"
+              aria-label="Clear"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => { setPicked(null); setQuery(""); }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          {matches.length > 0 && (
+            <div className="absolute z-20 mt-1 w-full rounded-xl border border-border bg-popover shadow-lg overflow-hidden">
+              {matches.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="w-full text-left px-3 py-2 hover:bg-muted/60 transition-colors"
+                  onClick={() => { setPicked(s); setQuery(""); }}
+                >
+                  <span className="text-sm font-medium text-foreground">{s.first_name} {s.last_name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {calculateAge(s.birth_date)} yrs · {s.address}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {query.trim() && !picked && matches.length === 0 && (
+            <p className="text-xs text-muted-foreground mt-2">No senior found with that name.</p>
+          )}
+        </div>
+
+        <Button disabled={!picked} onClick={() => picked && setJob({ kind: "individual", seniorId: picked.id })}>
+          <Download className="w-4 h-4 mr-2" /> Download record PDF
+        </Button>
+      </div>
+
+      <ReportSignatoryDialog
+        open={!!job}
+        onOpenChange={(o) => { if (!o) setJob(null); }}
+        title="Download PDF report"
+        onConfirm={run}
+      />
     </div>
   );
 };
