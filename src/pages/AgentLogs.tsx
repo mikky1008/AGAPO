@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Navigate } from "react-router-dom";
-import { ScrollText, Clock } from "lucide-react";
+import { ScrollText, Clock, LogIn, LogOut } from "lucide-react";
 
 // ── Plain-language helpers ──────────────────────────────────────────────────
 const TABLE_LABELS: Record<string, string> = {
@@ -10,6 +10,7 @@ const TABLE_LABELS: Record<string, string> = {
   assistance_records: "assistance record",
   profiles: "user account",
   user_roles: "access",
+  auth: "session",
 };
 
 const recordName = (log: any, names: Record<string, string>): string => {
@@ -38,7 +39,14 @@ const describe = (log: any, names: Record<string, string>) => {
   const label = TABLE_LABELS[log.table_name] ?? log.table_name;
   const name = recordName(log, names);
   let verb = "Updated";
-  let tone: "add" | "edit" | "remove" = "edit";
+  let tone: "add" | "edit" | "remove" | "auth" = "edit";
+
+  if (log.action === "LOGIN") {
+    return { verb: "Signed in", label: "", name: "", tone: "auth" as const };
+  }
+  if (log.action === "LOGOUT") {
+    return { verb: "Signed out", label: "", name: "", tone: "auth" as const };
+  }
 
   if (log.action === "INSERT") {
     verb = "Added";
@@ -57,13 +65,14 @@ const describe = (log: any, names: Record<string, string>) => {
       tone = "add";
     }
   }
-  return { verb, label, name, tone };
+  return { verb, label, name, tone: tone as "add" | "edit" | "remove" | "auth" };
 };
 
 const toneClass = {
   add: "bg-emerald-500/15 text-emerald-500",
   edit: "bg-amber-500/15 text-amber-500",
   remove: "bg-red-500/15 text-red-400",
+  auth: "bg-sky-500/15 text-sky-500",
 };
 
 const AgentLogs = () => {
@@ -77,7 +86,7 @@ const AgentLogs = () => {
         .from("system_logs")
         .select("*")
         .order("logged_at", { ascending: false })
-        .limit(100);
+        .limit(200);
       if (error) throw error;
 
       // Collect everyone mentioned: who did it, and who it was done to
@@ -90,13 +99,23 @@ const AgentLogs = () => {
 
       const names: Record<string, string> = {};
       if (ids.size > 0) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("user_id, full_name")
-          .in("user_id", Array.from(ids));
-        (profs ?? []).forEach((p: any) => {
-          if (p.full_name) names[p.user_id] = p.full_name;
+        // Admin-only RPC: full name, falling back to email, so nobody shows as "Unknown"
+        const { data: users } = await (supabase as any).rpc("list_all_users");
+        (users ?? []).forEach((u: any) => {
+          const label = (u.full_name ?? "").trim() || u.email;
+          if (label) names[u.user_id] = label;
         });
+        // Fallback for anyone the RPC didn't return
+        const missing = Array.from(ids).filter((id) => !names[id]);
+        if (missing.length > 0) {
+          const { data: profs } = await supabase
+            .from("profiles")
+            .select("user_id, full_name")
+            .in("user_id", missing);
+          (profs ?? []).forEach((p: any) => {
+            if (p.full_name) names[p.user_id] = p.full_name;
+          });
+        }
       }
       return { logs: logs ?? [], names };
     },
@@ -117,7 +136,8 @@ const AgentLogs = () => {
 
   const who = (log: any): { name: string } => {
     if (!log.performed_by) return { name: "System (automatic)" };
-    return { name: names[log.performed_by] ?? "Unknown user" };
+    // Name saved on the entry itself wins; then the live profile/email lookup
+    return { name: log.performed_by_name || names[log.performed_by] || "Deleted user" };
   };
 
   return (
@@ -171,13 +191,17 @@ const AgentLogs = () => {
                       {/* What */}
                       <td className="p-3">
                         <div className="flex flex-col items-start gap-1.5">
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${toneClass[a.tone]}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1 ${toneClass[a.tone]}`}>
+                            {log.action === "LOGIN" && <LogIn className="w-3 h-3" />}
+                            {log.action === "LOGOUT" && <LogOut className="w-3 h-3" />}
                             {a.verb}
                           </span>
-                          <span className="text-sm text-foreground">
-                            {a.label}
-                            {a.name && <span className="font-medium">: {a.name}</span>}
-                          </span>
+                          {a.label && (
+                            <span className="text-sm text-foreground">
+                              {a.label}
+                              {a.name && <span className="font-medium">: {a.name}</span>}
+                            </span>
+                          )}
                         </div>
                       </td>
 

@@ -61,6 +61,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user?.id]);
 
   const signOut = async () => {
+    // Both calls need the live session, so they run BEFORE signOut.
+    try {
+      await (supabase as any).rpc("log_auth_event", { _event: "LOGOUT" });
+    } catch {
+      /* never block sign-out */
+    }
     try {
       await (supabase as any).rpc("mark_offline");
     } catch {

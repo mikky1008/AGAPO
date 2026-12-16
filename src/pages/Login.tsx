@@ -199,6 +199,12 @@ const Login = () => {
     if (error) {
       setLoginErrs({ general: "Invalid email or password." });
     } else {
+      // Record the sign-in in the audit log (never block login if it fails)
+      try {
+        await (supabase as any).rpc("log_auth_event", { _event: "LOGIN" });
+      } catch {
+        /* ignore */
+      }
       setLoginSuccess(true);
       setTimeout(() => navigate("/dashboard"), 800);
     }
