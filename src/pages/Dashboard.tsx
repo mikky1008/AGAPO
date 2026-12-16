@@ -55,8 +55,8 @@ const Dashboard = () => {
   const pendingAid = records.filter((r: any) => r.status === "Pending").length;
 
   const stats = [
-    { label: "Registered Seniors", value: totalSeniors, icon: Users, gradient: "from-orange-500 to-orange-700", glow: "hsl(24 100% 36% / 0.30)", bg: "from-orange-500/12 to-orange-500/12", iconColor: "text-orange-700" },
-    { label: "Total Aid Given", value: totalAssistance, icon: HandHeart, gradient: "from-orange-500 to-orange-700", glow: "hsl(24 100% 36% / 0.28)", bg: "from-orange-500/12 to-orange-700/12", iconColor: "text-orange-700" },
+    { label: "Registered Seniors", value: totalSeniors, icon: Users, gradient: "from-yellow-500 to-yellow-700", glow: "hsl(40 86% 29% / 0.30)", bg: "from-yellow-500/12 to-yellow-500/12", iconColor: "text-yellow-700" },
+    { label: "Total Aid Given", value: totalAssistance, icon: HandHeart, gradient: "from-yellow-500 to-yellow-700", glow: "hsl(40 86% 29% / 0.28)", bg: "from-yellow-500/12 to-yellow-700/12", iconColor: "text-yellow-700" },
     { label: "NCSC Eligible (80+)", value: ncscEligible.length, icon: Trophy, gradient: "from-amber-400 to-yellow-500", glow: "hsl(38 90% 52% / 0.28)", bg: "from-amber-400/12 to-yellow-400/12", iconColor: "text-amber-500" },
     { label: "Pending Aid", value: pendingAid, icon: TrendingUp, gradient: "from-amber-400 to-orange-500", glow: "hsl(38 90% 52% / 0.28)", bg: "from-amber-400/12 to-orange-400/12", iconColor: "text-amber-600" },
   ];

@@ -13,14 +13,14 @@ if (typeof document !== "undefined" && !document.getElementById("goldenreg-login
   s.textContent = `
     @keyframes glowPulse {
       0%   { box-shadow: 0 8px 40px rgba(0,0,0,0.70),
-                         0 0  20px rgba(184,74,0,0.20),
+                         0 0  20px rgba(138,95,10,0.20),
                          inset 0 1px 0 rgba(255,255,255,0.12); }
       50%  { box-shadow: 0 12px 60px rgba(0,0,0,0.75),
-                         0 0  55px rgba(232,117,10,0.40),
+                         0 0  55px rgba(168,118,18,0.40),
                          0 0 100px rgba(201,147,58,0.15),
                          inset 0 1px 0 rgba(255,255,255,0.18); }
       100% { box-shadow: 0 8px 40px rgba(0,0,0,0.70),
-                         0 0  20px rgba(184,74,0,0.20),
+                         0 0  20px rgba(138,95,10,0.20),
                          inset 0 1px 0 rgba(255,255,255,0.12); }
     }
     @keyframes borderBreath {
@@ -240,8 +240,8 @@ const Login = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
             style={{
-              background: "linear-gradient(135deg, #9A3D00 0%, #C9933A 100%)",
-              boxShadow: "0 8px 28px rgba(184,74,0,0.60)",
+              background: "linear-gradient(135deg, #6B4A05 0%, #C9933A 100%)",
+              boxShadow: "0 8px 28px rgba(138,95,10,0.60)",
             }}>
             <Star className="w-8 h-8 text-white drop-shadow" fill="white" />
           </div>

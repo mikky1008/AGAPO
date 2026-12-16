@@ -41,20 +41,20 @@ const BackgroundArt = () => (
     xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
     style={{ opacity: 0.04 }}
   >
-    <ellipse cx="120" cy="335" rx="38" ry="12" fill="hsl(28H0%,32%)"/>
-    <rect x="104" y="252" width="32" height="74" rx="16" fill="hsl(28H0%,32%)"/>
-    <circle cx="120" cy="236" r="20" fill="hsl(28H0%,32%)"/>
-    <line x1="136" y1="320" x2="154" y2="342" stroke="hsl(28H0%,32%)" strokeWidth="5" strokeLinecap="round"/>
-    <line x1="154" y1="342" x2="163" y2="342" stroke="hsl(28H0%,32%)" strokeWidth="5" strokeLinecap="round"/>
-    <path d="M104 272 Q82 290 76 310" stroke="hsl(28H0%,32%)" strokeWidth="7" strokeLinecap="round" fill="none"/>
-    <path d="M136 272 Q154 286 148 314" stroke="hsl(28H0%,32%)" strokeWidth="7" strokeLinecap="round" fill="none"/>
-    <path d="M268 168 C268 159 255 151 249 162 C243 151 230 159 230 168 C230 181 249 194 249 194 C249 194 268 181 268 168Z" fill="hsl(28H0%,42%)"/>
+    <ellipse cx="120" cy="335" rx="38" ry="12" fill="hsl(40,65%,32%)"/>
+    <rect x="104" y="252" width="32" height="74" rx="16" fill="hsl(40,65%,32%)"/>
+    <circle cx="120" cy="236" r="20" fill="hsl(40,65%,32%)"/>
+    <line x1="136" y1="320" x2="154" y2="342" stroke="hsl(40,65%,32%)" strokeWidth="5" strokeLinecap="round"/>
+    <line x1="154" y1="342" x2="163" y2="342" stroke="hsl(40,65%,32%)" strokeWidth="5" strokeLinecap="round"/>
+    <path d="M104 272 Q82 290 76 310" stroke="hsl(40,65%,32%)" strokeWidth="7" strokeLinecap="round" fill="none"/>
+    <path d="M136 272 Q154 286 148 314" stroke="hsl(40,65%,32%)" strokeWidth="7" strokeLinecap="round" fill="none"/>
+    <path d="M268 168 C268 159 255 151 249 162 C243 151 230 159 230 168 C230 181 249 194 249 194 C249 194 268 181 268 168Z" fill="hsl(40,65%,42%)"/>
     <rect x="308" y="248" width="36" height="82" rx="18" fill="hsl(40,60%,35%)"/>
     <circle cx="326" cy="232" r="22" fill="hsl(40,60%,35%)"/>
     <path d="M308 270 Q280 254 266 264" stroke="hsl(40,60%,35%)" strokeWidth="8" strokeLinecap="round" fill="none"/>
     <path d="M344 270 Q372 254 386 264" stroke="hsl(40,60%,35%)" strokeWidth="8" strokeLinecap="round" fill="none"/>
-    <path d="M158 306 Q200 260 258 288" stroke="hsl(28H0%,42%)" strokeWidth="2.5" strokeDasharray="7 5" strokeLinecap="round"/>
-    <circle cx="326" cy="232" r="180" stroke="hsl(28H0%,32%)" strokeWidth="1.2" fill="none" strokeDasharray="10 7"/>
+    <path d="M158 306 Q200 260 258 288" stroke="hsl(40,65%,42%)" strokeWidth="2.5" strokeDasharray="7 5" strokeLinecap="round"/>
+    <circle cx="326" cy="232" r="180" stroke="hsl(40,65%,32%)" strokeWidth="1.2" fill="none" strokeDasharray="10 7"/>
   </svg>
 );
 
@@ -78,12 +78,12 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
           ${collapsed ? "justify-center" : ""}
           ${isActive
-            ? "text-[hsl(30,100%,60%)] border border-[hsl(30,100%,60%)/25%]"
+            ? "text-[hsl(42,70%,60%)] border border-[hsl(42,70%,60%)/25%]"
             : "text-[hsl(40,12%,62%)] hover:text-[hsl(40,15%,88%)] hover:bg-white/6"
           }`}
         style={isActive ? {
-          background: "linear-gradient(90deg, hsl(28H0% 55% / 0.16), hsl(28H0% 45% / 0.08))",
-          boxShadow: "0 2px 8px hsl(28H0% 30% / 0.18)",
+          background: "linear-gradient(90deg, hsl(40 65% 55% / 0.16), hsl(40 65% 45% / 0.08))",
+          boxShadow: "0 2px 8px hsl(40 65% 30% / 0.18)",
         } : {}}
       >
         <item.icon className="w-4 h-4 shrink-0" style={isActive ? { color: "hsl(38,85%,58%)" } : {}} />
@@ -117,7 +117,7 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
         <div className={`flex items-center border-b border-white/8 shrink-0
           ${collapsed ? "justify-center p-4" : "gap-3 px-5 py-5"}`}>
           <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: "linear-gradient(135deg, #9A3D00, #C9933A)", boxShadow: "0 4px 12px rgba(184,74,0,0.50)" }}>
+            style={{ background: "linear-gradient(135deg, #6B4A05, #C9933A)", boxShadow: "0 4px 12px rgba(138,95,10,0.50)" }}>
             <Star className="w-5 h-5 text-white drop-shadow" fill="white" />
           </div>
           {!collapsed && (
@@ -161,7 +161,7 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
               <p className="text-[11px] font-medium truncate"
                 style={{ color: "hsl(40 12% 48%)", fontFamily: "Plus Jakarta Sans, sans-serif" }}>{user?.email}</p>
               <p className="text-[11px] font-bold capitalize tracking-wide"
-                style={{ color: "hsl(28H0%,55%)", fontFamily: "Sora, sans-serif" }}>{role}</p>
+                style={{ color: "hsl(40,65%,55%)", fontFamily: "Sora, sans-serif" }}>{role}</p>
             </div>
           )}
 
