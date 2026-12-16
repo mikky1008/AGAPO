@@ -2,6 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Users, HandHeart, Trophy, TrendingUp } from "lucide-react";
 import { calculateAge } from "@/lib/priorityScoring";
+import { buildNcscRows } from "@/lib/reportBuilders";
+import AnalyticsPanel from "@/components/AnalyticsPanel";
 
 const NCSC_MILESTONES = [80, 85, 90, 95, 100];
 
@@ -86,6 +88,8 @@ const Dashboard = () => {
           </div>
         ))}
       </div>
+
+      <AnalyticsPanel seniors={seniors} records={records} ncsc={buildNcscRows(seniors, payouts as any)} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Assistance */}

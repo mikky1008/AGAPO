@@ -7,7 +7,6 @@ import { FileText, Download, Trophy, UserSearch, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { calculateAge } from "@/lib/priorityScoring";
 import { generateReportPdf, loadPhoto, type Signatory } from "@/lib/pdfReport";
-import ReportAnalytics from "@/components/ReportAnalytics";
 import ReportSignatoryDialog from "@/components/ReportSignatoryDialog";
 import {
   buildAssistanceReport,
@@ -187,8 +186,6 @@ const Reports = () => {
           </div>
         </div>
       </div>
-
-      <ReportAnalytics seniors={seniors} records={records} paid={ncscPaid} pending={ncscPending} />
 
       {/* Individual record */}
       <div className="stat-card space-y-4 max-w-2xl">

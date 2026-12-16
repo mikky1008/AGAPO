@@ -323,7 +323,7 @@ const NCSC = () => {
                       <p className="text-[10px] text-muted-foreground mb-1">₱{m.amount.toLocaleString()}</p>
                       {paid ? (
                         <div className="flex items-center justify-center gap-1 text-emerald-400">
-                          <CheckCircle2 className="w-3 h-3" /><span className="text-[10px] font-medium">Given</span>
+                          <CheckCircle2 className="w-3 h-3" /><span className="text-[10px] font-medium">Released</span>
                         </div>
                       ) : (
                         <span className="text-[10px] text-amber-400 font-medium">Tap to Record</span>
