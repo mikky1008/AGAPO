@@ -146,8 +146,8 @@ const Seniors = () => {
       s.address.toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredEligible = filtered.filter((s) => !(s as any).financial_ineligible);
-  const filteredIneligible = filtered.filter((s) => !!(s as any).financial_ineligible);
+  const filteredEligible = filtered.filter((s) => !(s as any).financial_ineligible).sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`));
+  const filteredIneligible = filtered.filter((s) => !!(s as any).financial_ineligible).sort((a, b) => `${a.last_name} ${a.first_name}`.localeCompare(`${b.last_name} ${b.first_name}`));
 
   const viewSenior = seniors.find((s) => s.id === viewSeniorId);
 
