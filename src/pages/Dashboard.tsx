@@ -55,8 +55,8 @@ const Dashboard = () => {
   const pendingAid = records.filter((r: any) => r.status === "Pending").length;
 
   const stats = [
-    { label: "Registered Seniors", value: totalSeniors, icon: Users, gradient: "from-red-500 to-rose-600", glow: "hsl(6 65% 42% / 0.30)", bg: "from-red-500/12 to-rose-500/12", iconColor: "text-red-600" },
-    { label: "Total Aid Given", value: totalAssistance, icon: HandHeart, gradient: "from-rose-500 to-red-700", glow: "hsl(6 65% 42% / 0.28)", bg: "from-rose-500/12 to-red-600/12", iconColor: "text-rose-600" },
+    { label: "Registered Seniors", value: totalSeniors, icon: Users, gradient: "from-orange-500 to-orange-700", glow: "hsl(24 100% 36% / 0.30)", bg: "from-orange-500/12 to-orange-500/12", iconColor: "text-orange-700" },
+    { label: "Total Aid Given", value: totalAssistance, icon: HandHeart, gradient: "from-orange-500 to-orange-700", glow: "hsl(24 100% 36% / 0.28)", bg: "from-orange-500/12 to-orange-700/12", iconColor: "text-orange-700" },
     { label: "NCSC Eligible (80+)", value: ncscEligible.length, icon: Trophy, gradient: "from-amber-400 to-yellow-500", glow: "hsl(38 90% 52% / 0.28)", bg: "from-amber-400/12 to-yellow-400/12", iconColor: "text-amber-500" },
     { label: "Pending Aid", value: pendingAid, icon: TrendingUp, gradient: "from-amber-400 to-orange-500", glow: "hsl(38 90% 52% / 0.28)", bg: "from-amber-400/12 to-orange-400/12", iconColor: "text-amber-600" },
   ];
@@ -113,7 +113,7 @@ const Dashboard = () => {
                 </div>
                 <div className="text-right shrink-0 ml-4">
                   <p className="text-sm font-bold text-foreground" style={{ fontFamily: "Sora, sans-serif" }}>₱{Number(record.amount).toLocaleString()}</p>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${record.status === "Completed" ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30"}`}
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${record.status === "Completed" ? "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]" : "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]"}`}
                     style={{ fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                     {record.status}
                   </span>
@@ -149,7 +149,7 @@ const Dashboard = () => {
                   </div>
                   <div className="flex gap-1 shrink-0 ml-4 flex-wrap justify-end">
                     {seniorPending.map((m) => (
-                      <span key={m} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                      <span key={m} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4] border"
                         style={{ fontFamily: "Plus Jakarta Sans, sans-serif" }}>
                         {m}
                       </span>

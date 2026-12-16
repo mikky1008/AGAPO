@@ -11,11 +11,11 @@ import { buildNcscReport } from "@/lib/reportBuilders";
 import ReportSignatoryDialog from "@/components/ReportSignatoryDialog";
 
 const MILESTONES = [
-  { age: 80,  label: "80th Birthday",     amount: 10000,  badge: "bg-amber-500/15 text-amber-400 border-amber-500/30",   icon: "🏅" },
+  { age: 80,  label: "80th Birthday",     amount: 10000,  badge: "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]",   icon: "🏅" },
   { age: 85,  label: "85th Birthday",     amount: 10000,  badge: "bg-orange-500/15 text-orange-400 border-orange-500/30", icon: "🥈" },
-  { age: 90,  label: "90th Birthday",     amount: 10000,  badge: "bg-rose-500/15 text-rose-400 border-rose-500/30",       icon: "🥇" },
+  { age: 90,  label: "90th Birthday",     amount: 10000,  badge: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",       icon: "🥇" },
   { age: 95,  label: "95th Birthday",     amount: 10000,  badge: "bg-purple-500/15 text-purple-400 border-purple-500/30", icon: "💎" },
-  { age: 100, label: "Centenarian (ECA)", amount: 100000, badge: "bg-red-500/15 text-red-400 border-red-500/30",           icon: "👑" },
+  { age: 100, label: "Centenarian (ECA)", amount: 100000, badge: "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]",           icon: "👑" },
 ];
 
 const ELIGIBLE_AGES = [80, 85, 90, 95, 100];
@@ -178,7 +178,7 @@ const NCSC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}>
+            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(24,100%,36%))" }}>
             <Trophy className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -219,7 +219,7 @@ const NCSC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Eligible Seniors", value: totalEligible, icon: Users, color: "text-amber-400", bg: "from-amber-400/12 to-yellow-400/12", glow: "hsl(38 85% 52% / 0.25)" },
-          { label: "Centenarians", value: centenarians, icon: Trophy, color: "text-red-400", bg: "from-red-500/12 to-rose-500/12", glow: "hsl(6 65% 42% / 0.25)" },
+          { label: "Centenarians", value: centenarians, icon: Trophy, color: "text-yellow-400", bg: "from-yellow-500/12 to-yellow-500/12", glow: "hsl(24 100% 36% / 0.25)" },
           { label: "Total Disbursed", value: `₱${totalDisbursed.toLocaleString()}`, icon: Gift, color: "text-emerald-400", bg: "from-emerald-500/12 to-green-500/12", glow: "hsl(142 70% 42% / 0.20)" },
           { label: "Pending Payouts", value: pendingPayouts, icon: Clock, color: "text-orange-400", bg: "from-orange-400/12 to-amber-500/12", glow: "hsl(25 85% 52% / 0.20)" },
         ].map((stat) => (
@@ -273,12 +273,12 @@ const NCSC = () => {
 
           return (
             <div key={senior.id}
-              className={`glass-card border ${isCentenarian ? "border-red-500/30" : "border-border"} overflow-hidden`}
-              style={isCentenarian ? { boxShadow: "0 0 20px hsl(6 65% 42% / 0.15)" } : {}}>
+              className={`glass-card border ${isCentenarian ? "border-yellow-500/30" : "border-border"} overflow-hidden`}
+              style={isCentenarian ? { boxShadow: "0 0 20px hsl(24 100% 36% / 0.15)" } : {}}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
-                    style={{ background: isCentenarian ? "linear-gradient(135deg, #8B1A10, #C9933A)" : "linear-gradient(135deg, hsl(38,65%,35%), hsl(38,50%,28%))" }}>
+                    style={{ background: isCentenarian ? "linear-gradient(135deg, #9A3D00, #C9933A)" : "linear-gradient(135deg, hsl(38,65%,35%), hsl(38,50%,28%))" }}>
                     {isCentenarian ? "👑" : <Star className="w-4 h-4 text-amber-300" fill="currentColor" />}
                   </div>
                   <div>
@@ -287,7 +287,7 @@ const NCSC = () => {
                         {senior.first_name} {senior.last_name}
                       </h3>
                       {isCentenarian && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 uppercase tracking-wider">Centenarian</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85] border uppercase tracking-wider">Centenarian</span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground" style={{ fontFamily: "Plus Jakarta Sans, sans-serif" }}>
@@ -295,7 +295,7 @@ const NCSC = () => {
                     </p>
                   </div>
                 </div>
-                <span className={`text-xs px-2.5 py-1 rounded-full border font-medium shrink-0 ${allPaid ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30"}`}>
+                <span className={`text-xs px-2.5 py-1 rounded-full border font-medium shrink-0 ${allPaid ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]"}`}>
                   {paidCount}/{applicableMilestones.length} Milestones Paid
                 </span>
               </div>
@@ -349,7 +349,7 @@ const NCSC = () => {
             <DialogHeader>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0"
-                  style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}>
+                  style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(24,100%,36%))" }}>
                   <Gift className="w-4 h-4 text-white" />
                 </div>
                 <div>
@@ -395,7 +395,7 @@ const NCSC = () => {
                           </div>
                           <div className="text-right shrink-0">
                             {unpaid.length > 0 ? (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4] border font-medium">
                                 {unpaid.length} unpaid
                               </span>
                             ) : (
@@ -495,7 +495,7 @@ const NCSC = () => {
               <button className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
                 onClick={resetPayoutForm}>Cancel</button>
               <button className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(6,65%,42%))" }}
+                style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(24,100%,36%))" }}
                 disabled={!payoutSelectedSenior || !payoutSelectedMilestone || !payoutGivenBy.trim() || addPayout.isPending}
                 onClick={handleConfirmPayout}>
                 {addPayout.isPending ? "Saving..." : "Confirm & Save"}

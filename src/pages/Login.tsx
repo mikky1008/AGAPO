@@ -13,19 +13,19 @@ if (typeof document !== "undefined" && !document.getElementById("goldenreg-login
   s.textContent = `
     @keyframes glowPulse {
       0%   { box-shadow: 0 8px 40px rgba(0,0,0,0.70),
-                         0 0  20px rgba(160,10,10,0.20),
+                         0 0  20px rgba(184,74,0,0.20),
                          inset 0 1px 0 rgba(255,255,255,0.12); }
       50%  { box-shadow: 0 12px 60px rgba(0,0,0,0.75),
-                         0 0  55px rgba(190,20,20,0.40),
-                         0 0 100px rgba(220,40,40,0.15),
+                         0 0  55px rgba(232,117,10,0.40),
+                         0 0 100px rgba(201,147,58,0.15),
                          inset 0 1px 0 rgba(255,255,255,0.18); }
       100% { box-shadow: 0 8px 40px rgba(0,0,0,0.70),
-                         0 0  20px rgba(160,10,10,0.20),
+                         0 0  20px rgba(184,74,0,0.20),
                          inset 0 1px 0 rgba(255,255,255,0.12); }
     }
     @keyframes borderBreath {
       0%   { border-color: rgba(255,255,255,0.15); }
-      50%  { border-color: rgba(200,35,35,0.55); }
+      50%  { border-color: rgba(201,147,58,0.55); }
       100% { border-color: rgba(255,255,255,0.15); }
     }
     @keyframes shimmerSweep {
@@ -240,8 +240,8 @@ const Login = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
             style={{
-              background: "linear-gradient(135deg, #8B1A10 0%, #C9933A 100%)",
-              boxShadow: "0 8px 28px rgba(139,26,16,0.60)",
+              background: "linear-gradient(135deg, #9A3D00 0%, #C9933A 100%)",
+              boxShadow: "0 8px 28px rgba(184,74,0,0.60)",
             }}>
             <Star className="w-8 h-8 text-white drop-shadow" fill="white" />
           </div>
@@ -284,7 +284,7 @@ const Login = () => {
           <div className="space-y-4">
             {loginSuccess && (
               <div className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-300"
-                style={{ background: "rgba(188,53,34,0.14)", border: "1px solid rgba(188,53,34,0.28)" }}>
+                style={{ background: "rgba(201,147,58,0.14)", border: "1px solid rgba(201,147,58,0.28)" }}>
                 <CheckCircle className="w-4 h-4 shrink-0" /> Login successful. Redirecting…
               </div>
             )}

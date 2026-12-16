@@ -153,9 +153,9 @@ const Seniors = () => {
 
   const priorityColor = (level: string) => {
     switch (level) {
-      case "High": return "bg-red-500/15 text-red-400 border-red-500/30";
-      case "Medium": return "bg-amber-500/15 text-amber-400 border-amber-500/30";
-      default: return "bg-red-500/15 text-red-400 border-red-500/30";
+      case "High": return "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]";
+      case "Medium": return "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]";
+      default: return "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]";
     }
   };
 
@@ -296,9 +296,9 @@ const Seniors = () => {
                     </td>
                     <td className="p-3 hidden md:table-cell">
                       {currentAge >= 100 ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full border bg-red-500/15 text-red-400 border-red-500/30">👑 Centenarian</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full border bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]">👑 Centenarian</span>
                       ) : currentAge >= 80 ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-400 border-amber-500/30">🏅 NCSC Eligible</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full border bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]">🏅 NCSC Eligible</span>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -348,15 +348,15 @@ const Seniors = () => {
                     <td className="p-3 text-sm text-muted-foreground">{currentAge}</td>
                     <td className="p-3 text-sm text-muted-foreground hidden sm:table-cell">{senior.address}</td>
                     <td className="p-3">
-                      <span className="text-xs px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-400 border-amber-500/30" title={(senior as any).ineligibility_reason || ""}>
+                      <span className="text-xs px-2 py-0.5 rounded-full border bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]" title={(senior as any).ineligibility_reason || ""}>
                         ⚠️ Ineligible
                       </span>
                     </td>
                     <td className="p-3 hidden md:table-cell">
                       {currentAge >= 100 ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full border bg-red-500/15 text-red-400 border-red-500/30">👑 Centenarian</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full border bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]">👑 Centenarian</span>
                       ) : currentAge >= 80 ? (
-                        <span className="text-xs px-2 py-0.5 rounded-full border bg-amber-500/15 text-amber-400 border-amber-500/30">🏅 NCSC Eligible</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full border bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]">🏅 NCSC Eligible</span>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}

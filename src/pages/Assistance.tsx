@@ -372,7 +372,7 @@ const Assistance = () => {
                   <td className="p-3 text-sm font-medium text-foreground">₱{Number(r.amount).toLocaleString()}</td>
                   <td className="p-3 text-sm text-muted-foreground hidden md:table-cell">{r.date_given}</td>
                   <td className="p-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${r.status === "Completed" ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30"}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full border ${r.status === "Completed" ? "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]" : "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]"}`}>
                       {r.status}
                     </span>
                   </td>

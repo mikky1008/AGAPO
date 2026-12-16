@@ -105,7 +105,7 @@ const Users = () => {
           </div>
         </div>
         <div className="stat-card flex items-center gap-3">
-          <UserCircle className="w-4 h-4 text-red-600" />
+          <UserCircle className="w-4 h-4 text-yellow-700" />
           <div>
             <p className="text-2xl font-bold text-foreground">{activeCount}</p>
             <p className="text-xs text-muted-foreground">Active accounts</p>
@@ -138,12 +138,12 @@ const Users = () => {
                       <p className="text-xs text-muted-foreground">{u.email}</p>
                     </td>
                     <td className="p-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${u.role === "admin" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-sky-500/15 text-sky-400 border-sky-500/30"}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${u.role === "admin" ? "bg-[#FCE1E6] text-[#8F1D35] border-[#F2B8C4]" : "bg-sky-500/15 text-sky-400 border-sky-500/30"}`}>
                         {u.role}
                       </span>
                     </td>
                     <td className="p-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border ${u.is_active ? "bg-red-500/15 text-red-400 border-red-500/30" : "bg-muted text-muted-foreground border-border"}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full border ${u.is_active ? "bg-[#FBEFC9] text-[#6B4E00] border-[#E5CE85]" : "bg-muted text-muted-foreground border-border"}`}>
                         {u.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
