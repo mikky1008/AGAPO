@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Navigate } from "react-router-dom";
-import { ScrollText, Clock, LogIn, LogOut } from "lucide-react";
+import { ScrollText, Clock, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
 
 // ── Plain-language helpers ──────────────────────────────────────────────────
 const TABLE_LABELS: Record<string, string> = {
@@ -98,12 +98,14 @@ const AgentLogs = () => {
       });
 
       const names: Record<string, string> = {};
+      const roles: Record<string, string> = {};
       if (ids.size > 0) {
         // Admin-only RPC: full name, falling back to email, so nobody shows as "Unknown"
         const { data: users } = await (supabase as any).rpc("list_all_users");
         (users ?? []).forEach((u: any) => {
           const label = (u.full_name ?? "").trim() || u.email;
           if (label) names[u.user_id] = label;
+          if (u.role) roles[u.user_id] = u.role;
         });
         // Fallback for anyone the RPC didn't return
         const missing = Array.from(ids).filter((id) => !names[id]);
@@ -117,11 +119,12 @@ const AgentLogs = () => {
           });
         }
       }
-      return { logs: logs ?? [], names };
+      return { logs: logs ?? [], names, roles };
     },
   });
   const systemLogs = logData?.logs ?? [];
   const names = logData?.names ?? {};
+  const roles = logData?.roles ?? {};
 
   // ── Conditional returns AFTER all hooks ───────────────────
   if (roleLoading) {
@@ -134,10 +137,15 @@ const AgentLogs = () => {
 
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
 
-  const who = (log: any): { name: string } => {
-    if (!log.performed_by) return { name: "System (automatic)" };
-    // Name saved on the entry itself wins; then the live profile/email lookup
-    return { name: log.performed_by_name || names[log.performed_by] || "Deleted user" };
+  const who = (log: any): { name: string; role: string | null } => {
+    if (!log.performed_by) return { name: "System (automatic)", role: null };
+    // A saved "Name (Role)" wins; otherwise use the account's name and current role
+    const saved = /^(.*) \((Admin|Staff)\)$/.exec(log.performed_by_name ?? "");
+    if (saved) return { name: saved[1], role: saved[2].toLowerCase() };
+    return {
+      name: log.performed_by_name || names[log.performed_by] || "Deleted user",
+      role: roles[log.performed_by] ?? null,
+    };
   };
 
   return (
@@ -181,10 +189,13 @@ const AgentLogs = () => {
                       {/* Who */}
                       <td className="p-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
-                            {u.name.charAt(0).toUpperCase()}
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${u.role === "admin" ? "bg-amber-500/15 text-amber-500" : "bg-sky-500/15 text-sky-500"}`}>
+                            {u.role === "admin" ? <ShieldCheck className="w-4 h-4" /> : <User className="w-4 h-4" />}
                           </div>
-                          <span className="text-sm font-medium text-foreground">{u.name}</span>
+                          <span className="text-sm font-medium text-foreground">
+                            {u.name}
+                            {u.role && <span className="text-muted-foreground"> ({u.role === "admin" ? "Admin" : "Staff"})</span>}
+                          </span>
                         </div>
                       </td>
 
