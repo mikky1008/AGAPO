@@ -13,12 +13,13 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import SeniorPicker from "@/components/SeniorPicker";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 const todayStr = () => new Date().toISOString().split("T")[0];
-const emptyForm = { seniorId: "", type: "Financial", description: "", amount: "", givenBy: "", dateGiven: todayStr() };
+const emptyForm = { seniorId: "", type: "Financial", description: "", amount: "", givenBy: "", dateGiven: todayStr(), status: "Completed" };
 
 const Assistance = () => {
   const [search, setSearch] = useState("");
@@ -63,6 +64,7 @@ const Assistance = () => {
 
   const addMutation = useMutation({
     mutationFn: async () => {
+      if (!form.seniorId) throw new Error("Select a senior citizen first.");
       // Block financial assistance for ineligible seniors
       if (form.type === "Financial") {
         const senior = seniors.find((s: any) => s.id === form.seniorId);
@@ -79,6 +81,7 @@ const Assistance = () => {
         amount: Number(form.amount),
         given_by: form.givenBy,
         date_given: form.dateGiven,
+        status: form.status,
         created_by: user?.id,
       });
       if (error) throw error;
@@ -105,6 +108,7 @@ const Assistance = () => {
         amount: Number(form.amount),
         given_by: form.givenBy,
         date_given: form.dateGiven,
+        status: form.status,
       }).eq("id", editRecord.id);
       if (error) throw error;
     },
@@ -141,6 +145,7 @@ const Assistance = () => {
       amount: String(record.amount),
       givenBy: record.given_by,
       dateGiven: record.date_given,
+      status: record.status,
     });
     setEditOpen(true);
   };
@@ -149,6 +154,16 @@ const Assistance = () => {
     const name = `${r.seniors?.first_name || ""} ${r.seniors?.last_name || ""}`;
     return name.toLowerCase().includes(search.toLowerCase()) || r.type.toLowerCase().includes(search.toLowerCase());
   });
+
+  // "Has this senior already received aid?" for the names matching the search
+  const words = search.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const aidSummary = !words.length || showDeleted ? [] : seniors
+    .filter((s: any) => words.every((w) => `${s.first_name} ${s.last_name}`.toLowerCase().includes(w)))
+    .map((s: any) => {
+      const mine = records.filter((r) => r.senior_id === s.id);
+      const done = mine.filter((r) => r.status === "Completed").sort((a, b) => String(b.date_given).localeCompare(String(a.date_given)));
+      return { senior: s, done, pending: mine.length - done.length };
+    });
 
   const handleFormChange = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -159,35 +174,7 @@ const Assistance = () => {
     <>
       <div className="space-y-1.5">
         <Label>Senior Citizen</Label>
-        <Select value={form.seniorId} onValueChange={(v) => handleFormChange("seniorId", v)}>
-          <SelectTrigger><SelectValue placeholder="Select senior" /></SelectTrigger>
-          <SelectContent>
-            {seniors.filter((s: any) => !s.financial_ineligible).length > 0 && (
-              <>
-                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Eligible
-                </div>
-                {seniors.filter((s: any) => !s.financial_ineligible).map((s: any) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.first_name} {s.last_name}
-                  </SelectItem>
-                ))}
-              </>
-            )}
-            {seniors.filter((s: any) => s.financial_ineligible).length > 0 && (
-              <>
-                <div className="px-2 py-1.5 mt-1 text-xs font-semibold text-amber-400 uppercase tracking-wider border-t border-border">
-                  ⚠️ Ineligible for Financial Aid
-                </div>
-                {seniors.filter((s: any) => s.financial_ineligible).map((s: any) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.first_name} {s.last_name}
-                  </SelectItem>
-                ))}
-              </>
-            )}
-          </SelectContent>
-        </Select>
+        <SeniorPicker seniors={seniors} value={form.seniorId} onChange={(id) => handleFormChange("seniorId", id)} />
       </div>
       {selectedSenior?.financial_ineligible && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 flex items-start gap-2">
@@ -208,6 +195,16 @@ const Assistance = () => {
             <SelectItem value="Financial">Financial</SelectItem>
             <SelectItem value="Medical">Medical</SelectItem>
             <SelectItem value="Food">Food</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Status</Label>
+        <Select value={form.status} onValueChange={(v) => handleFormChange("status", v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Completed">Completed (aid released)</SelectItem>
+            <SelectItem value="Pending">Pending (not yet released)</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -328,8 +325,23 @@ const Assistance = () => {
 
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Search records..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+        <Input placeholder="Search by senior name or aid type" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
       </div>
+
+      {aidSummary.length > 0 && (
+        <div className="glass-card p-4 space-y-2" aria-live="polite">
+          {aidSummary.slice(0, 5).map(({ senior, done, pending }) => (
+            <p key={senior.id} className="text-sm text-foreground">
+              <span className="font-semibold">{senior.first_name} {senior.last_name}: </span>
+              {done.length
+                ? `Already received aid ${done.length === 1 ? "once" : `${done.length} times`}. Latest: ${done[0].type}, ${format(new Date(done[0].date_given + "T00:00:00"), "PP")}.`
+                : "Has not received aid yet."}
+              {pending > 0 && ` ${pending} pending.`}
+            </p>
+          ))}
+          {aidSummary.length > 5 && <p className="text-xs text-muted-foreground">{aidSummary.length - 5} more match. Type more of the name.</p>}
+        </div>
+      )}
 
       {showDeleted && isAdmin && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
