@@ -113,7 +113,7 @@ const Reports = () => {
   };
 
   const PdfButton = ({ label, count, onClick }: { label: string; count: number; onClick: () => void }) => (
-    <Button variant="outline" className="flex-1" onClick={onClick}>
+    <Button variant="outline" className="flex-1 px-3" onClick={onClick}>
       <Download className="w-4 h-4 mr-2" /> {label} <span className="ml-1.5 text-muted-foreground">({count})</span>
     </Button>
   );
@@ -138,7 +138,7 @@ const Reports = () => {
             <p className="text-muted-foreground">Female: <span className="font-semibold text-foreground">{female}</span></p>
             <p className="text-muted-foreground">Living Alone: <span className="font-semibold text-foreground">{seniors.filter((s) => s.living_status === "Living Alone" || s.living_alone).length}</span></p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <PdfButton label="Female" count={female} onClick={() => setJob({ kind: "seniors", gender: "Female" })} />
             <PdfButton label="Male" count={male} onClick={() => setJob({ kind: "seniors", gender: "Male" })} />
           </div>
@@ -157,7 +157,7 @@ const Reports = () => {
               <p key={type} className="text-muted-foreground">{type}: <span className="font-semibold text-foreground">{php(amount as number)}</span></p>
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <PdfButton label="Completed" count={completed} onClick={() => setJob({ kind: "assistance", status: "Completed" })} />
             <PdfButton label="Uncompleted" count={uncompleted} onClick={() => setJob({ kind: "assistance", status: "Pending" })} />
           </div>
@@ -175,7 +175,7 @@ const Reports = () => {
             <p className="text-muted-foreground">Total Disbursed: <span className="font-semibold text-foreground">{php(totalNcscPaid)}</span></p>
             <p className="text-muted-foreground">Pending Milestones: <span className="font-semibold text-amber-500">{ncscPending}</span></p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <PdfButton label="Paid" count={ncscPaid} onClick={() => setJob({ kind: "ncsc", status: "Paid" })} />
             <PdfButton label="Pending" count={ncscPending} onClick={() => setJob({ kind: "ncsc", status: "Pending" })} />
           </div>
