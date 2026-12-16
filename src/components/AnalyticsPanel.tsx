@@ -56,7 +56,7 @@ export default function AnalyticsPanel({ seniors, records, ncsc }: {
   };
   return (
     <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {Object.entries(views).map(([key, v]) => (
+      {["eligibility", "age", "assistance"].map((key) => [key, views[key]] as const).map(([key, v]) => (
         <div key={key} className="glass-card p-4 space-y-2">
           <h2 className="text-sm font-semibold text-foreground">{v.label}</h2>
           {v.data.every((d) => !d.value) ? (

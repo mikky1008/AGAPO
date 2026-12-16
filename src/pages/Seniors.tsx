@@ -286,7 +286,7 @@ const Seniors = () => {
                 const isArchived = !!senior.deleted_at;
                 return (
                   <tr key={senior.id} className={`border-b border-border last:border-0 transition-colors ${isArchived ? "opacity-60" : "hover:bg-muted/30"}`}>
-                    <td className="p-3 text-sm font-medium text-foreground">{senior.first_name} {senior.last_name}</td>
+                    <td className="p-3 text-sm font-medium text-foreground">{senior.last_name}, {senior.first_name}</td>
                     <td className="p-3 text-sm text-muted-foreground">{currentAge}</td>
                     <td className="p-3 text-sm text-muted-foreground hidden sm:table-cell">{senior.address}</td>
                     <td className="p-3">
@@ -344,7 +344,7 @@ const Seniors = () => {
                 const isArchived = !!senior.deleted_at;
                 return (
                   <tr key={senior.id} className={`border-b border-border last:border-0 transition-colors ${isArchived ? "opacity-60" : "hover:bg-muted/30"}`}>
-                    <td className="p-3 text-sm font-medium text-foreground">{senior.first_name} {senior.last_name}</td>
+                    <td className="p-3 text-sm font-medium text-foreground">{senior.last_name}, {senior.first_name}</td>
                     <td className="p-3 text-sm text-muted-foreground">{currentAge}</td>
                     <td className="p-3 text-sm text-muted-foreground hidden sm:table-cell">{senior.address}</td>
                     <td className="p-3">
