@@ -240,7 +240,7 @@ const Login = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
             style={{
-              background: "linear-gradient(135deg, #6B4A05 0%, #C9933A 100%)",
+              background: "linear-gradient(135deg, #B84A00 0%, #FF9F2E 100%)",
               boxShadow: "0 8px 28px rgba(138,95,10,0.60)",
             }}>
             <Star className="w-8 h-8 text-white drop-shadow" fill="white" />

@@ -6,52 +6,52 @@
 
 /* ═══════════════════════════════════════════════════════
    GOLDENREG — DESIGN TOKENS
-   Brand DNA: Deep Crimson (#6B4A05) + Gold (#C9933A)
-   Sidebar: very dark red-brown (near black-red)
-   Light mode: warm off-white content area
-   Dark mode:  dark red-tinted near-black content area
+   Brand DNA: Burnt Orange (#B84A00) + Amber (#FF9F2E)
+   Sidebar: deep espresso brown (#3D1F06)
+   Light mode: warm cream content area (#FBF8F0)
+   Dark mode:  dark brown-tinted near-black content area
    ═══════════════════════════════════════════════════════ */
 
 @layer base {
   /* ── LIGHT THEME ── */
   :root {
-    --background:        40 20% 96%;
-    --foreground:        40 20% 12%;
+    --background:        44 58% 96%;
+    --foreground:        27 40% 10%;
 
     --card:              0 0% 100%;
-    --card-foreground:   40 20% 12%;
+    --card-foreground:   27 40% 10%;
 
     --popover:           0 0% 100%;
-    --popover-foreground: 40 20% 12%;
+    --popover-foreground: 27 40% 10%;
 
-    --primary:           40 86% 29%;
+    --primary:           24 100% 36%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary:         40 18% 93%;
-    --secondary-foreground: 40 20% 20%;
+    --secondary:         44 45% 92%;
+    --secondary-foreground: 27 40% 18%;
 
-    --muted:             40 14% 90%;
-    --muted-foreground:  40 10% 50%;
+    --muted:             44 30% 90%;
+    --muted-foreground:  30 12% 45%;
 
-    --accent:            38 85% 42%;
-    --accent-foreground: 0 0% 100%;
+    --accent:            32 100% 59%;
+    --accent-foreground: 27 100% 8%;
 
     --destructive:       0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border:            40 15% 87%;
-    --input:             40 15% 87%;
-    --ring:              40 86% 29%;
+    --border:            44 30% 86%;
+    --input:             44 30% 86%;
+    --ring:              24 100% 36%;
     --radius:            0.75rem;
 
-    --sidebar-background: 41 67% 12%;
-    --sidebar-foreground: 40 15% 68%;
-    --sidebar-primary:    40 86% 29%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent:     41 60% 19%;
-    --sidebar-accent-foreground: 40 15% 82%;
-    --sidebar-border:     41 60% 19%;
-    --sidebar-ring:       40 86% 29%;
+    --sidebar-background: 27 82% 13%;
+    --sidebar-foreground: 62 50% 82%;
+    --sidebar-primary:    32 100% 59%;
+    --sidebar-primary-foreground: 27 100% 8%;
+    --sidebar-accent:     27 70% 19%;
+    --sidebar-accent-foreground: 62 50% 88%;
+    --sidebar-border:     27 70% 19%;
+    --sidebar-ring:       32 100% 59%;
 
     --success:            142 56% 28%;
     --success-foreground: 0 0% 100%;
@@ -64,60 +64,60 @@
     --priority-medium:    38 90% 48%;
     --priority-low:       142 56% 28%;
 
-    --glow-primary:       40 86% 29%;
-    --glow-accent:        38 85% 42%;
+    --glow-primary:       24 100% 36%;
+    --glow-accent:        32 100% 59%;
 
     --glass-bg:           hsl(0 0% 100% / 0.82);
     --glass-border:       hsl(0 0% 100% / 0.68);
     --glass-shine:        hsl(0 0% 100% / 1);
 
-    --gradient-button:    linear-gradient(135deg, #6B4A05 0%, #8A5F0A 100%);
-    --shadow-button:      0 6px 16px rgba(201,147,58,0.35);
-    --shadow-glass:       0 8px 32px rgba(138,95,10,0.15);
+    --gradient-button:    linear-gradient(135deg, #B84A00 0%, #CC5C04 100%);
+    --shadow-button:      0 6px 16px rgba(184,74,0,0.35);
+    --shadow-glass:       0 8px 32px rgba(184,74,0,0.15);
 
     --header-bg:          rgba(255,255,255,0.97);
-    --header-border:      rgba(138,95,10,0.08);
+    --header-border:      rgba(184,74,0,0.08);
     --header-shadow:      0 1px 10px rgba(0,0,0,0.06);
   }
 
   /* ── DARK THEME ── */
   .dark {
-    --background:        40 25% 9%;
-    --foreground:        40 15% 88%;
+    --background:        27 35% 8%;
+    --foreground:        44 30% 90%;
 
-    --card:              40 22% 13%;
-    --card-foreground:   40 15% 88%;
+    --card:              27 30% 12%;
+    --card-foreground:   44 30% 90%;
 
-    --popover:           40 22% 13%;
-    --popover-foreground: 40 15% 88%;
+    --popover:           27 30% 12%;
+    --popover-foreground: 44 30% 90%;
 
-    --primary:           40 86% 29%;
+    --primary:           24 100% 40%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary:         40 20% 18%;
-    --secondary-foreground: 40 15% 78%;
+    --secondary:         27 25% 18%;
+    --secondary-foreground: 44 25% 80%;
 
-    --muted:             40 18% 16%;
-    --muted-foreground:  40 10% 52%;
+    --muted:             27 22% 16%;
+    --muted-foreground:  36 12% 55%;
 
-    --accent:            38 80% 52%;
-    --accent-foreground: 0 0% 100%;
+    --accent:            32 100% 59%;
+    --accent-foreground: 27 100% 8%;
 
     --destructive:       0 58% 44%;
     --destructive-foreground: 0 0% 100%;
 
-    --border:            40 20% 22%;
-    --input:             40 20% 22%;
-    --ring:              40 86% 29%;
+    --border:            27 25% 22%;
+    --input:             27 25% 22%;
+    --ring:              24 100% 40%;
 
-    --sidebar-background: 40 65% 5%;
-    --sidebar-foreground: 40 12% 62%;
-    --sidebar-primary:    40 86% 29%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent:     40 55% 10%;
-    --sidebar-accent-foreground: 40 12% 78%;
-    --sidebar-border:     40 55% 10%;
-    --sidebar-ring:       40 86% 29%;
+    --sidebar-background: 27 82% 7%;
+    --sidebar-foreground: 62 40% 75%;
+    --sidebar-primary:    32 100% 59%;
+    --sidebar-primary-foreground: 27 100% 8%;
+    --sidebar-accent:     27 70% 12%;
+    --sidebar-accent-foreground: 62 40% 85%;
+    --sidebar-border:     27 70% 12%;
+    --sidebar-ring:       32 100% 59%;
 
     --success:            142 48% 36%;
     --success-foreground: 0 0% 100%;
@@ -130,18 +130,18 @@
     --priority-medium:    38 82% 54%;
     --priority-low:       142 48% 40%;
 
-    --glow-primary:       40 86% 29%;
-    --glow-accent:        38 80% 52%;
+    --glow-primary:       24 100% 40%;
+    --glow-accent:        32 100% 59%;
 
-    --glass-bg:           hsl(40 22% 13% / 0.82);
-    --glass-border:       hsl(40 15% 88% / 0.08);
-    --glass-shine:        hsl(40 15% 88% / 0.04);
+    --glass-bg:           hsl(27 30% 12% / 0.82);
+    --glass-border:       hsl(44 30% 90% / 0.08);
+    --glass-shine:        hsl(44 30% 90% / 0.04);
 
-    --gradient-button:    linear-gradient(135deg, #6B4A05 0%, #A87612 100%);
-    --shadow-button:      0 6px 16px rgba(201,147,58,0.32);
+    --gradient-button:    linear-gradient(135deg, #B84A00 0%, #E87410 100%);
+    --shadow-button:      0 6px 16px rgba(184,74,0,0.32);
     --shadow-glass:       0 8px 32px rgba(0,0,0,0.5);
 
-    --header-bg:          rgba(35,26,8,0.97);
+    --header-bg:          rgba(30,18,8,0.97);
     --header-border:      rgba(255,255,255,0.06);
     --header-shadow:      0 1px 10px rgba(0,0,0,0.4);
   }
@@ -159,15 +159,15 @@
 
   body:not(.dark) {
     background-image:
-      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(138,95,10,0.06) 0%, transparent 55%),
-      radial-gradient(ellipse 50% 40% at 90% 100%, rgba(201,147,58,0.04) 0%, transparent 55%);
+      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(184,74,0,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 90% 100%, rgba(255,159,46,0.05) 0%, transparent 55%);
     background-attachment: fixed;
   }
 
   .dark body {
     background-image:
-      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(138,95,10,0.09) 0%, transparent 55%),
-      radial-gradient(ellipse 50% 40% at 90% 100%, rgba(201,147,58,0.06) 0%, transparent 55%);
+      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(184,74,0,0.09) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 90% 100%, rgba(255,159,46,0.06) 0%, transparent 55%);
     background-attachment: fixed;
   }
 
@@ -227,7 +227,7 @@
   .sidebar-glass {
     background: hsl(var(--sidebar-background));
     border-right: 1px solid hsl(var(--sidebar-border));
-    box-shadow: 4px 0 24px -4px hsl(40 50% 4% / 0.55);
+    box-shadow: 4px 0 24px -4px hsl(27 60% 4% / 0.55);
     transition: background-color 0.25s ease;
   }
 
@@ -257,7 +257,7 @@
 
   /* ── Gradient text ── */
   .gradient-text {
-    background: linear-gradient(135deg, #6B4A05 0%, #C9933A 100%);
+    background: linear-gradient(135deg, #B84A00 0%, #FF9F2E 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -309,13 +309,13 @@
 
   /* ── Login glass panel animations ── */
   @keyframes glowPulse {
-    0%   { box-shadow: 0 8px 40px rgba(0,0,0,0.70), 0 0 20px rgba(138,95,10,0.20), inset 0 1px 0 rgba(255,255,255,0.12); }
-    50%  { box-shadow: 0 12px 60px rgba(0,0,0,0.75), 0 0 55px rgba(168,118,18,0.40), 0 0 100px rgba(201,147,58,0.15), inset 0 1px 0 rgba(255,255,255,0.18); }
-    100% { box-shadow: 0 8px 40px rgba(0,0,0,0.70), 0 0 20px rgba(138,95,10,0.20), inset 0 1px 0 rgba(255,255,255,0.12); }
+    0%   { box-shadow: 0 8px 40px rgba(0,0,0,0.70), 0 0 20px rgba(184,74,0,0.20), inset 0 1px 0 rgba(255,255,255,0.12); }
+    50%  { box-shadow: 0 12px 60px rgba(0,0,0,0.75), 0 0 55px rgba(204,92,4,0.40), 0 0 100px rgba(255,159,46,0.15), inset 0 1px 0 rgba(255,255,255,0.18); }
+    100% { box-shadow: 0 8px 40px rgba(0,0,0,0.70), 0 0 20px rgba(184,74,0,0.20), inset 0 1px 0 rgba(255,255,255,0.12); }
   }
   @keyframes borderBreath {
     0%   { border-color: rgba(255,255,255,0.15); }
-    50%  { border-color: rgba(201,147,58,0.55); }
+    50%  { border-color: rgba(255,159,46,0.55); }
     100% { border-color: rgba(255,255,255,0.15); }
   }
   @keyframes shimmerSweep {

@@ -1,7 +1,7 @@
 import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { calculateAge } from "@/lib/priorityScoring";
 
-const COLORS = ["#8A5F0A", "#B23A48", "#D9A93F", "#6B5F45"];
+const COLORS = ["#B84A00", "#B23A48", "#FF9F2E", "#6B5F45"];
 type Item = { name: string; value: number };
 
 const donut = (data: Item[], offset = 0) => (
@@ -63,7 +63,7 @@ export default function AnalyticsPanel({ seniors, records, ncsc }: {
             <p className="text-sm text-muted-foreground text-center h-[190px] flex items-center justify-center">No data yet.</p>
           ) : (
             <ResponsiveContainer width="100%" height={190}>
-              {v.type === "donut" ? donut(v.data) : bars(v.data, "#A87612")}
+              {v.type === "donut" ? donut(v.data) : bars(v.data, "#CC5C04")}
             </ResponsiveContainer>
           )}
         </div>

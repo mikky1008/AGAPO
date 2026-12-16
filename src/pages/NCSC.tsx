@@ -178,7 +178,7 @@ const NCSC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(40,86%,29%))" }}>
+            style={{ background: "linear-gradient(135deg, #D96A06, #B84A00)" }}>
             <Trophy className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -208,7 +208,7 @@ const NCSC = () => {
           <button
             onClick={() => setExportModal("Pending")}
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white transition-all hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(25,75%,42%))" }}
+            style={{ background: "linear-gradient(135deg, #D96A06, #B84A00)" }}
           >
             <Download className="w-4 h-4" /> Pending PDF
           </button>
@@ -219,7 +219,7 @@ const NCSC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Eligible Seniors", value: totalEligible, icon: Users, color: "text-amber-400", bg: "from-amber-400/12 to-yellow-400/12", glow: "hsl(38 85% 52% / 0.25)" },
-          { label: "Centenarians", value: centenarians, icon: Trophy, color: "text-yellow-400", bg: "from-yellow-500/12 to-yellow-500/12", glow: "hsl(40 86% 29% / 0.25)" },
+          { label: "Centenarians", value: centenarians, icon: Trophy, color: "text-yellow-400", bg: "from-yellow-500/12 to-yellow-500/12", glow: "hsl(24 100% 36% / 0.25)" },
           { label: "Total Disbursed", value: `₱${totalDisbursed.toLocaleString()}`, icon: Gift, color: "text-emerald-400", bg: "from-emerald-500/12 to-green-500/12", glow: "hsl(142 70% 42% / 0.20)" },
           { label: "Pending Payouts", value: pendingPayouts, icon: Clock, color: "text-orange-400", bg: "from-orange-400/12 to-amber-500/12", glow: "hsl(25 85% 52% / 0.20)" },
         ].map((stat) => (
@@ -274,11 +274,11 @@ const NCSC = () => {
           return (
             <div key={senior.id}
               className={`glass-card border ${isCentenarian ? "border-yellow-500/30" : "border-border"} overflow-hidden`}
-              style={isCentenarian ? { boxShadow: "0 0 20px hsl(40 86% 29% / 0.15)" } : {}}>
+              style={isCentenarian ? { boxShadow: "0 0 20px hsl(24 100% 36% / 0.15)" } : {}}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
-                    style={{ background: isCentenarian ? "linear-gradient(135deg, #6B4A05, #C9933A)" : "linear-gradient(135deg, hsl(38,65%,35%), hsl(38,50%,28%))" }}>
+                    style={{ background: isCentenarian ? "linear-gradient(135deg, #B84A00, #FF9F2E)" : "linear-gradient(135deg, #7A3A08, #5A2A06)" }}>
                     {isCentenarian ? "👑" : <Star className="w-4 h-4 text-amber-300" fill="currentColor" />}
                   </div>
                   <div>
@@ -349,7 +349,7 @@ const NCSC = () => {
             <DialogHeader>
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0"
-                  style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(40,86%,29%))" }}>
+                  style={{ background: "linear-gradient(135deg, #D96A06, #B84A00)" }}>
                   <Gift className="w-4 h-4 text-white" />
                 </div>
                 <div>
@@ -422,7 +422,7 @@ const NCSC = () => {
               <>
                 <div className="bg-muted/30 rounded-xl p-3 text-sm flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
-                    style={{ background: "linear-gradient(135deg, hsl(38,65%,35%), hsl(38,50%,28%))" }}>
+                    style={{ background: "linear-gradient(135deg, #7A3A08, #5A2A06)" }}>
                     {payoutSelectedSenior.currentAge >= 100 ? "👑" : "⭐"}
                   </div>
                   <div>
@@ -495,7 +495,7 @@ const NCSC = () => {
               <button className="flex-1 px-4 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:bg-muted/50 transition-colors"
                 onClick={resetPayoutForm}>Cancel</button>
               <button className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, hsl(38,85%,48%), hsl(40,86%,29%))" }}
+                style={{ background: "linear-gradient(135deg, #D96A06, #B84A00)" }}
                 disabled={!payoutSelectedSenior || !payoutSelectedMilestone || !payoutGivenBy.trim() || addPayout.isPending}
                 onClick={handleConfirmPayout}>
                 {addPayout.isPending ? "Saving..." : "Confirm & Save"}
