@@ -7,6 +7,7 @@ import { FileText, Download, Trophy, UserSearch, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { calculateAge } from "@/lib/priorityScoring";
 import { generateReportPdf, loadPhoto, type Signatory } from "@/lib/pdfReport";
+import ReportAnalytics from "@/components/ReportAnalytics";
 import ReportSignatoryDialog from "@/components/ReportSignatoryDialog";
 import {
   buildAssistanceReport,
@@ -19,9 +20,9 @@ import {
 } from "@/lib/reportBuilders";
 
 type Job =
-  | { kind: "seniors"; gender: "Male" | "Female" }
-  | { kind: "assistance"; status: "Completed" | "Pending" }
-  | { kind: "ncsc"; status: "Paid" | "Pending" }
+  | { kind: "seniors"; filter: "All" | "Male" | "Female" | "Eligible" | "Ineligible" }
+  | { kind: "assistance"; status: "All" | "Completed" | "Pending" }
+  | { kind: "ncsc"; status: "All" | "Paid" | "Pending" }
   | { kind: "individual"; seniorId: string };
 
 const Reports = () => {
@@ -91,7 +92,7 @@ const Reports = () => {
     if (!job) return;
     try {
       let built;
-      if (job.kind === "seniors") built = buildSeniorsReport(seniors, job.gender);
+      if (job.kind === "seniors") built = buildSeniorsReport(seniors, job.filter);
       else if (job.kind === "assistance") built = buildAssistanceReport(records, job.status);
       else if (job.kind === "ncsc") built = buildNcscReport(seniors, payouts, job.status);
       else {
@@ -139,8 +140,11 @@ const Reports = () => {
             <p className="text-muted-foreground">Living Alone: <span className="font-semibold text-foreground">{seniors.filter((s) => s.living_status === "Living Alone" || s.living_alone).length}</span></p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <PdfButton label="Female" count={female} onClick={() => setJob({ kind: "seniors", gender: "Female" })} />
-            <PdfButton label="Male" count={male} onClick={() => setJob({ kind: "seniors", gender: "Male" })} />
+            <PdfButton label="Download All" count={seniors.length} onClick={() => setJob({ kind: "seniors", filter: "All" })} />
+            <PdfButton label="Eligible" count={seniors.filter((s) => !s.financial_ineligible).length} onClick={() => setJob({ kind: "seniors", filter: "Eligible" })} />
+            <PdfButton label="Not Eligible" count={seniors.filter((s) => s.financial_ineligible).length} onClick={() => setJob({ kind: "seniors", filter: "Ineligible" })} />
+            <PdfButton label="Female" count={female} onClick={() => setJob({ kind: "seniors", filter: "Female" })} />
+            <PdfButton label="Male" count={male} onClick={() => setJob({ kind: "seniors", filter: "Male" })} />
           </div>
         </div>
 
@@ -158,6 +162,7 @@ const Reports = () => {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
+            <PdfButton label="Download All" count={records.length} onClick={() => setJob({ kind: "assistance", status: "All" })} />
             <PdfButton label="Completed" count={completed} onClick={() => setJob({ kind: "assistance", status: "Completed" })} />
             <PdfButton label="Uncompleted" count={uncompleted} onClick={() => setJob({ kind: "assistance", status: "Pending" })} />
           </div>
@@ -176,11 +181,14 @@ const Reports = () => {
             <p className="text-muted-foreground">Pending Milestones: <span className="font-semibold text-amber-500">{ncscPending}</span></p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <PdfButton label="Download All" count={ncscRows.length} onClick={() => setJob({ kind: "ncsc", status: "All" })} />
             <PdfButton label="Paid" count={ncscPaid} onClick={() => setJob({ kind: "ncsc", status: "Paid" })} />
             <PdfButton label="Pending" count={ncscPending} onClick={() => setJob({ kind: "ncsc", status: "Pending" })} />
           </div>
         </div>
       </div>
+
+      <ReportAnalytics seniors={seniors} records={records} paid={ncscPaid} pending={ncscPending} />
 
       {/* Individual record */}
       <div className="stat-card space-y-4 max-w-2xl">

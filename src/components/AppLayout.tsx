@@ -240,7 +240,7 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
           <NotificationBell />
           <span className="text-xs font-bold text-muted-foreground capitalize ml-3 tracking-widest uppercase"
             style={{ fontFamily: "Plus Jakarta Sans, sans-serif" }}>
-            {isAdmin ? "Administrator" : "Barangay Staff"}
+            {isAdmin ? "OSCA ADMIN" : "OSCA STAFF"}
           </span>
         </header>
 

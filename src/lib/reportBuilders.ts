@@ -42,22 +42,33 @@ const fullName = (s: any) => `${s.last_name}, ${s.first_name}`;
 const byLastName = (a: any, b: any) => fullName(a).localeCompare(fullName(b));
 
 // ── Senior Citizens: one PDF per sex ─────────────────────────────────────────
-export const buildSeniorsReport = (seniors: any[], gender: "Male" | "Female"): BuiltReport => {
-  const list = seniors.filter((s) => s.gender === gender).sort(byLastName);
+export const buildSeniorsReport = (seniors: any[], filter: "All" | "Male" | "Female" | "Eligible" | "Ineligible"): BuiltReport => {
+  const list = seniors
+    .filter((s) =>
+      filter === "All" ? true
+      : filter === "Eligible" ? !s.financial_ineligible
+      : filter === "Ineligible" ? !!s.financial_ineligible
+      : s.gender === filter)
+    .sort(byLastName);
   const ineligible = list.filter((s) => s.financial_ineligible).length;
   return {
     count: list.length,
     options: {
-      title: `Senior Citizens Report - ${gender}`,
+      title: `Senior Citizens Report - ${filter}`,
       orientation: "landscape",
       summary: [
-        `Total ${gender.toLowerCase()} senior citizens: ${list.length}     Eligible for financial aid: ${list.length - ineligible}     Ineligible: ${ineligible}`,
+        `Total senior citizens: ${list.length}     Eligible for financial aid: ${list.length - ineligible}     Ineligible: ${ineligible}`,
       ],
-      blocks: [
-        {
+      blocks: ([
+        ["Eligible", list.filter((s) => !s.financial_ineligible)],
+        ["Not Eligible", list.filter((s) => s.financial_ineligible)],
+      ] as [string, any[]][])
+        .filter(([, group]) => group.length > 0)
+        .map(([label, group]): Block => ({
           type: "table",
+          heading: `${label} (${group.length})`,
           head: ["No.", "Name", "Age", "Birth Date", "Address", "Contact", "Income", "Living Status", "Financial Aid"],
-          body: list.map((s, i) => [
+          body: group.map((s, i) => [
             i + 1,
             fullName(s),
             calculateAge(s.birth_date),
@@ -70,31 +81,33 @@ export const buildSeniorsReport = (seniors: any[], gender: "Male" | "Female"): B
           ]),
           statusColumn: 8,
           columnStyles: { 0: { cellWidth: 10 } },
-        },
-      ],
-      fileName: `Senior_Citizens_${gender}_${stamp()}.pdf`,
+        })),
+      fileName: `Senior_Citizens_${filter}_${stamp()}.pdf`,
     },
   };
 };
 
 // ── Assistance: completed vs uncompleted (Pending) releases ──────────────────
-export const buildAssistanceReport = (records: any[], status: "Completed" | "Pending"): BuiltReport => {
+export const buildAssistanceReport = (records: any[], status: "All" | "Completed" | "Pending"): BuiltReport => {
   const list = records
-    .filter((r) => r.status === status)
+    .filter((r) => status === "All" || r.status === status)
     .sort((a, b) => String(b.date_given).localeCompare(String(a.date_given)));
   const total = list.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const label = status === "Completed" ? "Completed Releases" : "Uncompleted Releases";
+  const label = status === "All" ? "All Releases" : status === "Completed" ? "Completed Releases" : "Uncompleted Releases";
   return {
     count: list.length,
     options: {
       title: `Assistance Records Report - ${label}`,
       orientation: "landscape",
       summary: [`Total records: ${list.length}     Total amount: ${php(total)}`],
-      blocks: [
-        {
+      blocks: [["Completed", "Completed"], ["Pending", "Uncompleted"]]
+        .map(([key, heading]) => [heading, list.filter((r) => r.status === key)] as const)
+        .filter(([, group]) => group.length > 0)
+        .map(([heading, group]): Block => ({
           type: "table",
+          heading: `${heading} (${group.length})`,
           head: ["No.", "Senior Citizen", "Type", "Description", "Amount", "Date", "Status", "Given By"],
-          body: list.map((r, i) => [
+          body: group.map((r, i) => [
             i + 1,
             r.seniors ? fullName(r.seniors) : "(removed record)",
             r.type,
@@ -106,8 +119,7 @@ export const buildAssistanceReport = (records: any[], status: "Completed" | "Pen
           ]),
           statusColumn: 6,
           columnStyles: { 0: { cellWidth: 10 } },
-        },
-      ],
+        })),
       fileName: `Assistance_${label.replace(" ", "_")}_${stamp()}.pdf`,
     },
   };
@@ -129,9 +141,9 @@ export const buildNcscRows = (seniors: any[], payouts: PayoutRow[]) => {
   return rows;
 };
 
-export const buildNcscReport = (seniors: any[], payouts: PayoutRow[], status: "Paid" | "Pending"): BuiltReport => {
+export const buildNcscReport = (seniors: any[], payouts: PayoutRow[], status: "All" | "Paid" | "Pending"): BuiltReport => {
   const all = buildNcscRows(seniors, payouts);
-  const list = all.filter((r) => r.status === status);
+  const list = all.filter((r) => status === "All" || r.status === status);
   const eligibleSeniors = new Set(all.map((r) => r.senior.id)).size;
   const total = list.reduce((sum, r) => sum + Number(r.payout?.amount ?? NCSC_AMOUNTS[r.milestone]), 0);
   return {
@@ -140,13 +152,16 @@ export const buildNcscReport = (seniors: any[], payouts: PayoutRow[], status: "P
       title: `NCSC / ECA Progressive Payout Report - ${status}`,
       orientation: "landscape",
       summary: [
-        `Total eligible seniors (80+): ${eligibleSeniors}     ${status} milestones: ${list.length}     ${status === "Paid" ? "Total disbursed" : "Total pending"}: ${php(total)}`,
+        `Total eligible seniors (80+): ${eligibleSeniors}     ${status} milestones: ${list.length}     ${status === "Paid" ? "Total disbursed" : status === "Pending" ? "Total pending" : "Total (paid and pending)"}: ${php(total)}`,
       ],
-      blocks: [
-        {
+      blocks: [["Paid", "Paid"], ["Pending", "Pending"]]
+        .map(([key, heading]) => [heading, list.filter((r) => r.status === key)] as const)
+        .filter(([, group]) => group.length > 0)
+        .map(([heading, group]): Block => ({
           type: "table",
+          heading: `${heading} (${group.length})`,
           head: ["Name", "Age", "Milestone", "Amount", "Date Given", "Given By", "Remarks", "Status"],
-          body: list.map((r) => [
+          body: group.map((r) => [
             fullName(r.senior),
             r.age,
             r.milestone === 100 ? "100 (Centenarian)" : String(r.milestone),
@@ -157,8 +172,7 @@ export const buildNcscReport = (seniors: any[], payouts: PayoutRow[], status: "P
             r.status,
           ]),
           statusColumn: 7,
-        },
-      ],
+        })),
       fileName: `NCSC_ECA_${status}_Report_${stamp()}.pdf`,
     },
   };
