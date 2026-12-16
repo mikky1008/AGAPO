@@ -78,15 +78,12 @@ const AppLayout = ({ children }: { children: ReactNode }) => {
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
           ${collapsed ? "justify-center" : ""}
           ${isActive
-            ? "text-[hsl(42,70%,60%)] border border-[hsl(42,70%,60%)/25%]"
-            : "text-[hsl(40,12%,62%)] hover:text-[hsl(40,15%,88%)] hover:bg-white/6"
+            ? "bg-[#8A5F0A] text-white font-bold"
+            : "text-[#F6EBCB] hover:text-[hsl(40,15%,88%)] hover:bg-white/6"
           }`}
-        style={isActive ? {
-          background: "linear-gradient(90deg, hsl(40 65% 55% / 0.16), hsl(40 65% 45% / 0.08))",
-          boxShadow: "0 2px 8px hsl(40 65% 30% / 0.18)",
-        } : {}}
+        style={isActive ? { boxShadow: "0 3px 10px rgba(0,0,0,0.25)" } : {}}
       >
-        <item.icon className="w-4 h-4 shrink-0" style={isActive ? { color: "hsl(38,85%,58%)" } : {}} />
+        <item.icon className="w-4 h-4 shrink-0" style={isActive ? { color: "#FFFFFF" } : {}} />
         {!collapsed && <span style={{ fontFamily: "Plus Jakarta Sans, sans-serif" }}>{item.label}</span>}
       </Link>
     );
